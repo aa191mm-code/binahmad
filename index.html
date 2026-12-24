@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>شجرة عائلة البن أحمد</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="أرشيف عائلي خاص. الدخول برمز العائلة.">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F8F9FA">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:title" content="شجرة عائلة البن أحمد">
+<meta property="og:description" content="أرشيف عائلي خاص. الدخول برمز العائلة.">
+<meta property="og:image" content="https://aa191mm-code.github.io/binahmad/img/og.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="gate" class="gate">
+  <svg id="gate-art" aria-hidden="true"></svg>
+  <form id="gate-form" class="gate-card glass" autocomplete="off">
+    <h1>شجرة عائلة<br>البن أحمد</h1>
+    <p>هذا الأرشيف خاص بأبناء العائلة. أدخل رمز العائلة للدخول.</p>
+    <label for="gate-code">رمز العائلة</label>
+    <input id="gate-code" type="password" autocomplete="off" enterkeyhint="go" required aria-describedby="gate-msg">
+    <p id="gate-msg" class="err" role="alert"></p>
+    <label class="check"><input id="gate-remember" type="checkbox" checked> تذكّرني على هذا الجهاز</label>
+    <button class="btn solid" id="gate-go">دخول</button>
+  </form>
+</main>
+
+<div id="app" class="app" hidden>
+  <header class="top glass">
+    <a class="brand" href="#tree">شجرة البن أحمد</a>
+    <div class="find" role="search">
+      <span class="find-ic"></span>
+      <input id="q" type="search" placeholder="ابحث بالاسم: علي بن حسين…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="البحث عن فرد">
+      <ul id="hits" class="hits" role="listbox" hidden></ul>
+    </div>
+    <div class="acts">
+      <button id="btn-edit" class="btn"></button>
+      <button id="btn-menu" class="btn icon" aria-label="المزيد"></button>
+    </div>
+  </header>
+
+  <section id="v-tree" class="view" aria-label="الشجرة التفاعلية">
+    <div class="treebar">
+      <div class="seg" role="group" aria-label="طريقة عرض الشجرة">
+        <button data-mode="graph" aria-pressed="true"></button>
+        <button data-mode="list" aria-pressed="false"></button>
+      </div>
+      <button id="btn-kin" class="btn glass"></button>
+    </div>
+    <div id="graph" class="graph"></div>
+    <div id="bare" class="bare" hidden></div>
+    <div id="list" class="list" hidden></div>
+    <div id="ribbon" class="ribbon glass" hidden></div>
+  </section>
+  <section id="v-photos" class="view page" hidden aria-label="أرشيف المجلس والصور"></section>
+  <section id="v-audio" class="view page" hidden aria-label="التسجيلات الصوتية"></section>
+  <section id="v-stories" class="view page" hidden aria-label="قصص الأجداد وديوان القصائد"></section>
+
+  <nav class="dock glass" aria-label="أقسام الموقع"></nav>
+</div>
+<div id="toast" class="toast" popover="manual" role="status"></div>
+<noscript>يحتاج هذا الموقع إلى تفعيل JavaScript.</noscript>
+
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/kin.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/people.js"></script>
+<script src="js/archive.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
