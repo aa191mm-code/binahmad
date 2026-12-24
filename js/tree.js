@@ -76,8 +76,8 @@ window.FT = window.FT || {};
   }
 
   class Tree {
-    constructor(host, { onPick }) {
-      this.host = host; this.onPick = onPick;
+    constructor(host, { onPick, onAdd, onEdit }) {
+      this.host = host; Object.assign(this, { onPick, onAdd, onEdit });
       this.collapsed = new Set(); this.sel = null;
       this.v = { x: 0, y: 0, k: 1 };
       host.innerHTML = `<div class="stage" tabindex="0" role="application" aria-label="لوحة الشجرة: اسحب للتنقل، وقرّب بإصبعين أو بعجلة الفأرة">
@@ -107,7 +107,7 @@ window.FT = window.FT || {};
       this.cards.innerHTML = L.nodes.map(n => this.card(n)).join('');
       FT.hydrate(this.cards);
       this.map.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
-      this.map.innerHTML = L.nodes.map(n => `<rect data-id="${n.p.id}" x="${n.x - n.w / 2}" y="${n.y}" width="${n.w}" height="${n.h}" rx="16"/>`).join('') + '<rect class="view"/>';
+      this.map.innerHTML = L.nodes.map(n => `<rect class="${FT.sexClass(n.p)}" data-id="${n.p.id}" x="${n.x - n.w / 2}" y="${n.y}" width="${n.w}" height="${n.h}" rx="16"/>`).join('') + '<rect class="view"/>';
       this.mark();
       if (!this.first && this.host.clientWidth) this.home(false); else this.apply();
     }
@@ -117,10 +117,10 @@ window.FT = window.FT || {};
       const sub = p.kunya || p.job || (n.mate ? FT.g(p, 'زوج', 'زوجة') : '');
       const root = p.id === this.fam.root.id;
       const open = !this.collapsed.has(p.id);
-      return `<div class="node${n.leaf ? ' leaf' : ''}${n.mate ? ' is-mate' : ''}${root ? ' root' : ''}" data-id="${id}" style="left:${n.x - n.w / 2}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
+      return `<div class="node ${FT.sexClass(p)}${n.leaf ? ' leaf' : ''}${n.mate ? ' is-mate' : ''}${root ? ' root' : ''}" data-id="${id}" style="left:${n.x - n.w / 2}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
         <button class="card" data-pick="${id}" aria-label="${e(this.fam.nasab(p))}">${FT.avatar(p, n.leaf ? 30 : 46)}
           <span class="nm">${e(root ? FT.keep(p.full || p.name) : p.name)}</span>${sub && !root ? `<span class="sb">${e(sub)}</span>` : root ? '<span class="sb">الجد المؤسس</span>' : ''}</button>
-        ${n.total ? `<button class="fold" data-fold="${id}" aria-expanded="${open}" aria-label="${open ? 'طي' : 'إظهار'} أبناء ${e(p.name)}">${open ? FT.icon('minus', 13) : n.total}</button>` : ''}</div>`;
+        ${n.total ? `<button class="fold" data-fold="${id}" aria-expanded="${open}" aria-label="${open ? 'طي' : 'إظهار'} أبناء ${e(p.name)}">${open ? FT.icon('minus', 13) : n.total}</button>` : ''}${FT.store.can(p.branch) ? `<div class="quick"><button data-ed="${id}" aria-label="تعديل ${e(p.name)}">${FT.icon('pencil', 14)}</button>${n.mate ? '' : `<button data-add="${id}" aria-label="إضافة ابن أو بنت لـ ${e(p.name)}">${FT.icon('plus', 16)}</button>`}</div>` : ''}</div>`;
     }
 
     // إضاءة مسار النسب حتى الجد
@@ -229,7 +229,9 @@ window.FT = window.FT || {};
       s.addEventListener('click', e => {
         if (moved && e.detail) { moved = false; return; } // نهاية سحب وليست ضغطة
         const f = e.target.closest('[data-fold]'), c = e.target.closest('[data-pick]');
-        if (f) this.toggle(f.dataset.fold); else if (c) this.onPick(c.dataset.pick); else if (this.sel) this.onPick(null);
+        const add = e.target.closest('[data-add]'), ed = e.target.closest('[data-ed]');
+        if (add) this.onAdd(add.dataset.add); else if (ed) this.onEdit(ed.dataset.ed);
+        else if (f) this.toggle(f.dataset.fold); else if (c) this.onPick(c.dataset.pick); else if (this.sel) this.onPick(null);
       });
       s.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); this.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : e.deltaMode ? 0.05 : 0.0016)), p.x, p.y); }, { passive: false });
       s.addEventListener('keydown', e => {

@@ -1,8 +1,8 @@
 /* نقطة البداية: البوابة، التنقل، البحث، وضع التحرير، وقائمة الإدارة. */
 (() => {
   const { esc, icon } = FT, S = FT.store, $ = id => document.getElementById(id);
-  const TABS = [['tree', 'network', 'الشجرة'], ['photos', 'images', 'الصور'], ['audio', 'mic', 'التسجيلات'], ['stories', 'book-open-text', 'القصص']];
-  const KIND = { photos: 'photo', audio: 'audio', stories: 'story' };
+  const TABS = [['tree', 'network', 'الشجرة'], ['news', 'newspaper', 'الأخبار'], ['photos', 'images', 'الصور']];
+  const KIND = { photos: 'photo', news: 'news' };
   let tab = 'tree', mode = 'graph', started = false;
   FT.sel = null;
 
@@ -59,7 +59,7 @@
     document.querySelector('.dock').innerHTML = TABS.map(([k, i, t]) => `<a href="#${k}" data-tab="${k}">${icon(i, 22)}<span>${t}</span></a>`).join('');
     try { mode = localStorage.getItem('binahmad.view') || 'graph'; } catch { /* تخزين محجوب */ }
 
-    FT.tree = new FT.Tree($('graph'), { onPick: id => (id ? FT.showPerson(id, { still: true }) : select(null)) });
+    FT.tree = new FT.Tree($('graph'), { onPick: id => (id ? FT.showPerson(id, { still: true }) : select(null)), onAdd: id => FT.personForm({ parent: S.item(id), g: '' }), onEdit: id => FT.personForm({ edit: S.item(id) }) });
     document.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
     $('btn-kin').onclick = () => FT.kinDialog(FT.sel);
     $('btn-edit').onclick = () => (S.role ? leaveEdit() : FT.editDialog());
@@ -90,10 +90,10 @@
   }
   function show(t) {
     tab = t;
-    if (t === 'tree') FT.stopAudio();
     TABS.forEach(([k]) => { $(`v-${k}`).hidden = k !== t; });
     document.querySelectorAll('.dock a').forEach(a => (a.dataset.tab === t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     if (KIND[t]) FT.sections[KIND[t]]($(`v-${t}`));
+    dot();
     if (t !== 'tree') scrollTo(0, 0);
   }
 
@@ -110,8 +110,10 @@
     });
   }
 
+  const dot = () => { if (tab === 'news') FT.markNews(); document.querySelector('[data-tab=news]').classList.toggle('new', FT.unreadNews()); };
+
   FT.refresh = () => {
-    bare();
+    bare(); dot();
     FT.tree.render(S.fam);
     FT.list.render($('list'));
     if (KIND[tab]) FT.sections[KIND[tab]]($(`v-${tab}`));
@@ -184,7 +186,7 @@
     let last = ''; try { last = localStorage.getItem('binahmad.last-export') || ''; } catch { /* تخزين محجوب */ }
     const d = FT.open({
       title: 'عن الأرشيف',
-      body: `<div class="stats">${stat(people.length, 'فرداً')}${stat(gens, 'أجيال')}${stat(S.list('photo').length, 'صورة')}${stat(S.list('audio').length, 'تسجيلاً')}${stat(S.list('story').length, 'نصاً')}</div>
+      body: `<div class="stats">${stat(people.length, 'فرداً')}${stat(gens, 'أجيال')}${stat(S.list('photo').length, 'صورة')}${stat(S.list('news').length, 'خبراً')}</div>
       <p class="where">${icon(cloud ? 'cloud' : 'hard-drive', 20)}<span>${cloud ? 'الحفظ سحابي: ما يضيفه أي فرع يظهر لبقية العائلة.' : 'الحفظ على هذا الجهاز فقط: ما تضيفه هنا لا يظهر على أجهزة الآخرين حتى يُربط الموقع بالسحابة.'}</span></p>
       ${admin ? `<h4>أدوات المشرف العام</h4><div class="row"><button class="btn" data-m="export">${icon('download', 18)} تصدير نسخة احتياطية</button><button class="btn" data-m="import">${icon('upload', 18)} استيراد نسخة</button>${cloud ? `<button class="btn" data-m="codes">${icon('key-round', 18)} تغيير الرموز</button>` : ''}</div>
       <p class="muted">${last ? `آخر نسخة صُدّرت من هذا الجهاز: ${esc(last)}` : 'لم تُصدّر نسخة احتياطية من هذا الجهاز بعد.'}</p><input type="file" accept=".json,application/json" hidden>` : ''}

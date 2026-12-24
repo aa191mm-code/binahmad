@@ -7,7 +7,8 @@ window.FT = window.FT || {};
   FT.keep = s => s.replace(/ (\S+)$/, '\u00A0$1');
   FT.val = v => (v ? esc(v) : '—');
 
-  FT.avatar = (p, size) => `<span class="av" style="--s:${size}px"${p.avatar ? ` data-file="${esc(p.avatar)}"` : ''} aria-hidden="true">${esc([...String(p.name || '؟').replace(/^(أم|أبو)\s+/, '')][0])}</span>`;
+  FT.sexClass = p => (p.g === 'f' ? 'fem' : p.g === 'm' ? 'mal' : '');
+  FT.avatar = (p, size) => `<span class="av ${FT.sexClass(p)}" style="--s:${size}px"${p.avatar ? ` data-file="${esc(p.avatar)}"` : ''} aria-hidden="true">${esc([...String(p.name || '؟').replace(/^(أم|أبو)\s+/, '')][0])}</span>`;
 
   // تحميل الصور المحفوظة بعد رسم الصفحة
   FT.hydrate = root => {

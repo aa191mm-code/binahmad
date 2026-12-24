@@ -2,11 +2,11 @@
    الواجهة لا تعرف أين تُحفظ البيانات: تتعامل مع FT.store فقط، وهو يختار أحد المحوّلين:
      LocalAdapter     → localStorage للنصوص + IndexedDB للصور والأصوات (لأن سعة localStorage نحو 5MB فقط)
      SupabaseAdapter  → قاعدة بيانات مشتركة، والصلاحيات تُفرض في الخادم عبر RLS
-   كل شيء يُخزَّن كسجل موحّد: { id, kind: person|photo|audio|story, branch, data } */
+   كل شيء يُخزَّن كسجل موحّد: { id, kind: person|photo|news, branch, data } */
 window.FT = window.FT || {};
 (() => {
   const LS = 'binahmad.v1', LS_GATE = 'binahmad.gate', LS_ROLE = 'binahmad.role', LS_BACKUP = 'binahmad.before-import';
-  const KINDS = ['person', 'photo', 'audio', 'story'];
+  const KINDS = ['person', 'photo', 'news', 'audio', 'story']; // الأخيران لقبول النسخ الاحتياطية القديمة
 
   // الأرقام العربية والإنجليزية سواء، والحرف الكبير الذي يضيفه الجوال تلقائياً لا يهم
   const normCode = s => String(s || '')
@@ -212,11 +212,11 @@ window.FT = window.FT || {};
       this.index();
     },
     async remove(id) {
-      const r = this.records.get(id);
-      if (!r) return;
-      if (!this.can(r.branch)) fail('هذا العنصر خارج الفرع المصرّح لك بتحريره.');
-      await this.a.remove([id]);
-      this.records.delete(id);
+      const ids = [].concat(id).filter(i => this.records.has(i));
+      if (!ids.length) return;
+      if (!ids.every(i => this.can(this.records.get(i).branch))) fail('هذا العنصر خارج الفرع المصرّح لك بتحريره.');
+      await this.a.remove(ids);
+      ids.forEach(i => this.records.delete(i));
       this.index();
     },
     async putFile(branch, blob) { const path = `${branch}/${FT.uid('f')}`; await this.a.putFile(path, blob); return path; },

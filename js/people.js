@@ -31,7 +31,7 @@ window.FT = window.FT || {};
     const chip = x => `<button class="chip" data-go="${esc(x.id)}">${esc(x.name)}</button>`;
     const fact = (ic, k, v) => `<div>${icon(ic, 18)}<dt>${k}</dt><dd>${val(v)}</dd></div>`;
     const tied = k => S.list(k).filter(m => (m.people || []).includes(p.id));
-    const photos = tied('photo'), sounds = tied('audio'), stories = tied('story');
+    const photos = tied('photo'), news = tied('news');
     return `
     <div class="pf-top">${FT.avatar(p, 92)}
       <div><h3>${esc(p.full || p.name)} ${mercy(p)}</h3>
@@ -43,10 +43,10 @@ window.FT = window.FT || {};
       <button class="btn" data-a="share">${icon('share-2', 18)} مشاركة</button>
     </div>
     ${can ? `<div class="tools"><strong>التحرير</strong><div class="row">
-      ${p.spouseOf ? '' : `<button class="btn" data-a="add-m">${icon('user-plus', 18)} إضافة ابن</button><button class="btn" data-a="add-f">${icon('user-plus', 18)} إضافة بنت</button>
+      ${p.spouseOf ? `<button class="btn" data-a="add-m">${icon('user-plus', 18)} إضافة ابن</button><button class="btn" data-a="add-f">${icon('user-plus', 18)} إضافة بنت</button>` : `<button class="btn" data-a="add-m">${icon('user-plus', 18)} إضافة ابن</button><button class="btn" data-a="add-f">${icon('user-plus', 18)} إضافة بنت</button>
       <button class="btn" data-a="mate">${icon('heart', 18)} ${g(p, 'إضافة زوجة', 'إضافة زوج')}</button>`}
       <button class="btn solid" data-a="edit">${icon('pencil', 18)} تعديل</button>
-      ${p.id === f.root.id || line.length === 2 && p.id === p.branch ? '' : `<button class="btn danger" data-a="del">${icon('trash-2', 18)} حذف</button>`}</div></div>` : ''}
+      ${p.id === f.root.id || p.id === p.branch && S.role !== 'admin' ? '' : `<button class="btn danger" data-a="del">${icon('trash-2', 18)} حذف</button>`}</div></div>` : ''}
     <dl class="facts">
       ${fact('calendar', 'سنة الميلاد', p.birth)}
       ${died(p) ? fact('calendar', 'سنة الوفاة', p.death) : ''}
@@ -60,17 +60,16 @@ window.FT = window.FT || {};
     ${kids.length ? `<h4>الأبناء والبنات (${kids.length})</h4><div class="chips">${kids.map(chip).join('')}</div>` : ''}
     <h4>ألبوم الصور ${S.role ? `<button class="btn mini" data-a="photo">${icon('image-plus', 16)} إضافة</button>` : ''}</h4>
     ${photos.length ? `<div class="strip">${photos.map(m => `<button data-photo="${esc(m.id)}" aria-label="${esc(m.caption || 'صورة')}"><img data-file="${esc(m.file)}" alt=""></button>`).join('')}</div>` : '<p class="muted">لا صور مرتبطة به بعد.</p>'.replace('به', g(p, 'به', 'بها'))}
-    <h4>التسجيلات ${S.role ? `<button class="btn mini" data-a="audio">${icon('mic', 16)} إضافة</button>` : ''}</h4>
-    ${sounds.length ? sounds.map(m => FT.audioCard(m)).join('') : '<p class="muted">لا تسجيلات بعد.</p>'}
-    ${stories.length ? `<h4>القصص والقصائد</h4><div class="chips">${stories.map(s => `<button class="chip" data-story="${esc(s.id)}">${icon(s.type === 'poem' ? 'feather' : 'scroll-text', 15)}${esc(s.title)}</button>`).join('')}</div>` : ''}`;
+    <h4>الأخبار ${S.role ? `<button class="btn mini" data-a="news">${icon('newspaper', 16)} إضافة</button>` : ''}</h4>
+    ${news.length ? `<div class="chips">${news.map(n => `<button class="chip" data-news-go>${esc(n.title)}</button>`).join('')}</div>` : '<p class="muted">لا أخبار بعد.</p>'}`;
   }
 
   function act(e, id, d) {
     const go = e.target.closest('[data-go]');
     if (go) { d.close(); return FT.showPerson(go.dataset.go); }
-    const ph = e.target.closest('[data-photo]'), st = e.target.closest('[data-story]');
+    const ph = e.target.closest('[data-photo]');
     if (ph) return FT.lightbox(ph.dataset.photo, S.list('photo').filter(m => (m.people || []).includes(id)).map(m => m.id));
-    if (st) return FT.readStory(st.dataset.story);
+    if (e.target.closest('[data-news-go]')) { d.close(); location.hash = 'news'; return; }
     const a = e.target.closest('[data-a]')?.dataset.a, p = S.item(id);
     if (!a || !p) return;
     const nasab = S.fam.nasab(S.fam.get(id));
@@ -81,55 +80,100 @@ window.FT = window.FT || {};
       if (navigator.share) navigator.share({ text }).catch(() => {});
       else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
     }
-    if (a === 'add-m' || a === 'add-f') personForm({ parent: p, g: a.slice(-1) });
+    if (a === 'add-m' || a === 'add-f') personForm(p.spouseOf ? { parent: S.item(p.spouseOf), other: p.id, g: a.slice(-1) } : { parent: p, g: a.slice(-1) });
     if (a === 'mate') personForm({ mateOf: p });
     if (a === 'edit') personForm({ edit: p });
     if (a === 'photo') FT.photoForm(null, [id]);
-    if (a === 'audio') FT.audioForm(null, [id]);
+    if (a === 'news') FT.newsForm(null, [id]);
     if (a === 'del') removePerson(p, d);
   }
 
   /* ----- إضافة وتعديل ----- */
-  function personForm({ edit, parent, mateOf, g: sex }) {
+  // الفرع يتبع الموضع: ابن المؤسس له فرعه إن كان رأس فرع، وغيره يتبع أباه
+  const branchUnder = (parent, id) => (parent.id === S.fam.root.id ? (FT.branches[id] ? id : 'root') : parent.branch);
+  const NEW = '+new';
+
+  function personForm({ edit, parent, mateOf, other, g: sex }) {
     const f = S.fam, p = edit || { g: mateOf ? (mateOf.g === 'f' ? 'm' : 'f') : sex };
-    const holder = edit ? f.get(edit.parent) : parent;
-    const mates = holder ? f.spouses(holder.id) : [];
-    const isFounder = edit && edit.id === f.root.id;
-    const title = edit ? `تعديل بيانات ${p.name}` : mateOf ? `إضافة ${g(p, 'زوج', 'زوجة')} لـ ${mateOf.name}` : `إضافة ${g(p, 'ابن', 'بنت')} لـ ${parent.name}`;
+    const isMate = !!(mateOf || p.spouseOf), isFounder = !!edit && edit.id === f.root.id;
+    const holder = isMate ? f.get(mateOf?.id || p.spouseOf) : edit ? f.get(edit.parent) : parent;
+    const below = edit ? new Set([p.id, ...f.descendants(p.id).map(x => x.id)]) : null;
+    // نقل الفرد: أي موضع يملك المستخدم صلاحيته، عدا ذريته
+    const places = edit && !isMate && !isFounder && p.id !== p.branch
+      ? f.all().filter(x => !x.spouseOf && !below.has(x.id) && (S.can(x.branch) || x.id === p.parent)).map(x => [x.id, f.nasab(x)]).sort((a, b) => a[1].localeCompare(b[1], 'ar')) : null;
+    const otherOpts = h => [['', 'غير محدد'], ...f.spouses(h.id).map(m => [m.id, m.name]), [NEW, `${g(h, 'أم أخرى', 'أب آخر')} (إضافة اسم)…`]];
+    const mates = holder && !isMate ? f.spouses(holder.id) : [];
+    const kids = isMate ? f.children(holder.id) : [];
+    const siblings = isMate ? f.spouses(holder.id) : holder ? f.children(holder.id) : [];
+    const title = edit ? `تعديل بيانات ${p.name}` : mateOf ? `إضافة ${g(p, 'زوج', 'زوجة')} لـ ${mateOf.name}` : `إضافة ${sex ? g(p, 'ابن', 'بنت') : 'ابن أو بنت'} لـ ${parent.name}`;
     FT.form({
       title,
       fields: [
-        { name: 'name', label: mateOf || p.spouseOf ? 'الاسم واسم العائلة' : 'الاسم الأول', value: p.name, required: true, max: 60 },
+        { name: 'name', label: isMate ? 'الاسم واسم العائلة' : 'الاسم الأول', value: p.name, required: true, max: 60 },
         isFounder && { name: 'full', label: 'الاسم الكامل', value: p.full },
         { name: 'kunya', label: 'الكنية', value: p.kunya, ph: 'أبو فلان' },
-        !mateOf && !p.spouseOf && { name: 'g', label: 'الجنس', type: 'select', value: p.g || '', options: [...(p.g ? [] : [['', 'غير محدد']]), ['m', 'ذكر'], ['f', 'أنثى']] },
-        mates.length && { name: 'other', label: g(holder, 'الأم', 'الأب'), type: 'select', value: edit ? p.other || '' : mates.length === 1 ? mates[0].id : '', options: [['', 'غير محدد'], ...mates.map(m => [m.id, m.name])] },
+        !isMate && { name: 'g', label: 'الجنس', type: 'select', value: p.g || '', required: true, options: [...(p.g ? [] : [['', 'اختر…']]), ['m', 'ذكر'], ['f', 'أنثى']] },
+        places && { name: 'parent', label: 'موضعه في الشجرة (ابن/بنت من؟)', type: 'select', value: p.parent, options: places, cls: 'wide', hint: 'تغييره ينقل الفرد وكل ذريته.' },
+        !isMate && holder && { name: 'other', label: g(holder, 'الأم', 'الأب'), type: 'select', value: (edit ? p.other : other || (mates.length === 1 ? mates[0].id : '')) || '', options: otherOpts(holder) },
+        !isMate && holder && { name: 'newOther', label: `اسم ${g(holder, 'الأم', 'الأب')}`, ph: 'سيضاف إلى الشجرة أيضاً' },
         { name: 'birth', label: 'سنة الميلاد', value: p.birth, max: 20, ph: '1375هـ أو 1955' },
         { name: 'job', label: 'المهنة', value: p.job },
         { name: 'place', label: 'مكان السكن', value: p.place },
-        { name: 'order', label: p.spouseOf || mateOf ? 'الترتيب' : 'الترتيب بين الإخوة', type: 'number', value: p.order ?? (mateOf ? f.spouses(mateOf.id) : f.children(holder?.id)).reduce((m, x) => Math.max(m, x.order || 0), 0) + 1, attrs: ' min="0" max="99" inputmode="numeric"' },
+        { name: 'order', label: isMate ? 'الترتيب' : 'الترتيب بين الإخوة', type: 'number', value: p.order ?? siblings.reduce((m, x) => Math.max(m, x.order || 0), 0) + 1, attrs: ' min="0" max="99" inputmode="numeric"' },
         { name: 'dead', label: 'متوفى / متوفاة', type: 'check', value: died(p) },
         { name: 'death', label: 'سنة الوفاة', value: p.death, max: 20 },
+        kids.length && { type: 'html', html: `<div class="fld wide"><label>${g(p, 'أبناؤه', 'أبناؤها')} من ${esc(holder.name)}</label><div class="pickers">${kids.map(c => `<label class="check"><input type="checkbox" data-kid="${esc(c.id)}"${edit && c.other === p.id ? ' checked' : ''}> ${esc(c.name)}</label>`).join('')}</div></div>` },
         { name: 'photo', label: p.avatar ? 'تغيير الصورة الشخصية' : 'الصورة الشخصية', type: 'file', accept: 'image/*', cls: 'wide' },
         p.avatar && { name: 'noPhoto', label: 'إزالة الصورة الحالية', type: 'check', cls: 'wide' },
         { name: 'bio', label: 'النبذة والسيرة', type: 'area', value: p.bio, cls: 'wide', rows: 6 },
       ],
       onReady: (d, form) => {
-        const sync = () => { form.elements.death.closest('.fld').hidden = !form.elements.dead.checked; };
-        form.elements.dead.onchange = sync; sync();
+        const el = form.elements;
+        const sync = () => {
+          el.death.closest('.fld').hidden = !el.dead.checked;
+          if (el.newOther) { const on = el.other.value === NEW; el.newOther.closest('.fld').hidden = !on; el.newOther.required = on; }
+        };
+        el.dead.onchange = sync; if (el.other) el.other.onchange = sync;
+        // عند النقل تتغير قائمة الأمهات تبعاً للأب الجديد
+        if (el.parent) el.parent.onchange = () => {
+          const h = f.get(el.parent.value);
+          el.other.innerHTML = otherOpts(h).map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('');
+          el.other.value = h.id === p.parent ? p.other || '' : '';
+          sync();
+        };
+        sync();
       },
-      onSubmit: async v => {
+      onSubmit: async (v, d) => {
         if (!v.name) throw new FT.AppError('اكتب الاسم أولاً.');
-        const { photo, noPhoto, ...rest } = v;
-        const branch = edit ? p.branch : (parent || mateOf).branch;
-        const rec = { ...(edit ? S.item(p.id) : { id: FT.uid('p'), g: p.g }), ...rest, branch, order: Number(v.order) || 0 };
+        const { photo, noPhoto, newOther, ...rest } = v;
+        const id = edit ? p.id : FT.uid('p');
+        const up = isMate ? null : f.get(v.parent || holder?.id);
+        const branch = isMate ? holder.branch : !up || (edit && up.id === p.parent) ? p.branch || branchUnder(up, id) : branchUnder(up, id);
+        const rec = { ...(edit ? S.item(id) : { g: p.g }), ...rest, id, branch, order: Number(v.order) || 0 };
+        delete rec.kind;
+        const batch = [rec];
         if (!v.dead) { delete rec.death; delete rec.dead; }
-        if (parent) rec.parent = parent.id;
+        if (up) rec.parent = up.id;
         if (mateOf) rec.spouseOf = mateOf.id;
+        if (v.other === NEW) {
+          const m = { id: FT.uid('p'), name: newOther, g: up.g === 'f' ? 'm' : 'f', spouseOf: up.id, branch: up.branch, order: f.spouses(up.id).reduce((n, x) => Math.max(n, x.order || 0), 0) + 1 };
+          rec.other = m.id; batch.unshift(m);
+        }
+        if (rec.other) delete rec.motherNote;
+        // ربط الأبناء بهذه الزوجة أو فكهم عنها
+        d.querySelectorAll('[data-kid]').forEach(b => {
+          const c = S.item(b.dataset.kid), mine = c.other === id;
+          if (b.checked !== mine) { const n = { ...c, other: b.checked ? id : '' }; if (b.checked) delete n.motherNote; batch.push(n); }
+        });
+        // الانتقال إلى فرع آخر يأخذ الذرية وأزواجهم معه
+        if (edit && branch !== p.branch) for (const x of [f.get(id), ...f.descendants(id)]) {
+          if (x.id !== id) batch.push({ ...S.item(x.id), branch });
+          f.spouses(x.id).forEach(m => batch.push({ ...S.item(m.id), branch }));
+        }
         const old = p.avatar;
         if (photo) rec.avatar = await S.putFile(branch, (await FT.shrinkImage(photo, { square: 420 })).blob);
         else if (noPhoto) delete rec.avatar;
-        await S.save('person', rec);
+        await S.save('person', batch);
         if (old && old !== rec.avatar) await S.removeFile(old);
         FT.refresh();
         FT.toast(edit ? 'حُفظ التعديل' : `أُضيف ${rec.name} إلى الشجرة`);
@@ -137,18 +181,22 @@ window.FT = window.FT || {};
       },
     });
   }
+  FT.personForm = personForm;
 
+  // الحذف يشمل الذرية والأزواج، مع عدّهم قبل التأكيد وإمكان التراجع
   async function removePerson(p, d) {
-    const f = S.fam;
-    if (f.children(p.id).length || f.spouses(p.id).length)
-      return FT.toast(`لا يمكن حذف ${p.name} قبل حذف أبنائه وأزواجه من الشجرة.`, { bad: true });
-    if (!(await FT.confirm(`حذف ${p.name}؟`, 'سيُحذف من الشجرة. يمكنك التراجع خلال ثوانٍ بعد الحذف.', 'حذف'))) return;
+    const f = S.fam, line = p.spouseOf ? [f.get(p.id)] : [f.get(p.id), ...f.descendants(p.id)];
+    const gone = [...new Set(line.flatMap(x => [x.id, ...f.spouses(x.id).map(m => m.id)]))].map(id => S.item(id));
+    const extra = gone.length - 1;
+    const text = extra ? `سيُحذف معه ${extra} من ذريته وأزواجهم: ${gone.slice(1, 7).map(x => x.name).join('، ')}${extra > 6 ? ' وغيرهم' : ''}.` : 'سيُحذف من الشجرة.';
+    if (!(await FT.confirm(`حذف ${p.name}؟`, `${text} يمكنك التراجع خلال ثوانٍ بعد الحذف.`, extra ? `حذف ${gone.length} أفراد` : 'حذف'))) return;
     await FT.busy(null, async () => {
-      const kids = f.all().filter(c => c.other === p.id).map(c => S.item(c.id));
-      if (kids.length) await S.save('person', kids.map(c => ({ ...c, other: '' })));
-      await S.remove(p.id);
+      const ids = new Set(gone.map(x => x.id));
+      const orphans = f.all().filter(c => ids.has(c.other) && !ids.has(c.id)).map(c => S.item(c.id));
+      if (orphans.length) await S.save('person', orphans.map(c => ({ ...c, other: '' })));
+      await S.remove([...ids]);
       d.close(); FT.refresh();
-      FT.toast(`حُذف ${p.name}`, { action: 'تراجع', onAction: () => FT.busy(null, async () => { await S.save('person', [p, ...kids]); FT.refresh(); FT.toast('أُعيد إلى الشجرة'); }) });
+      FT.toast(extra ? `حُذف ${p.name} ومن معه` : `حُذف ${p.name}`, { action: 'تراجع', onAction: () => FT.busy(null, async () => { await S.save('person', [...gone, ...orphans]); FT.refresh(); FT.toast('أُعيد إلى الشجرة'); }) });
     });
   }
 
@@ -182,7 +230,7 @@ window.FT = window.FT || {};
         const sub = [p.kunya, p.job, kids.length ? FT.count(kids.length, 'ابن واحد', 'اثنان من الأبناء', 'أبناء', 'ابناً') : ''].filter(Boolean).join('، ');
         const groups = []; // الأبناء مجمّعون حسب الأم أو الأب
         kids.forEach(c => { const o = f.get(c.other); const last = groups[groups.length - 1]; last && last.o === o ? last.l.push(c) : groups.push({ o, l: [c] }); });
-        return `<li data-row="${id}"><div class="lrow${FT.sel === p.id ? ' sel' : ''}">
+        return `<li data-row="${id}"><div class="lrow ${FT.sexClass(p)}${FT.sel === p.id ? ' sel' : ''}">
           ${kids.length ? `<button class="tw" data-tw="${id}" aria-expanded="${open}" aria-label="${open ? 'طي' : 'توسيع'} أبناء ${esc(p.name)}">${icon('chevron-down', 18)}</button>` : '<i class="tw"></i>'}
           <button class="who" data-pick="${id}">${FT.avatar(p, 38)}<span><b>${esc(p.id === f.root.id ? p.full || p.name : p.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button></div>
           ${open && kids.length ? groups.map(x => `${x.o ? `<button class="mother" data-pick="${esc(x.o.id)}">${g(x.o, 'الأب', 'الأم')}: ${esc(x.o.name)}</button>` : ''}<ul>${x.l.map(row).join('')}</ul>`).join('') : ''}</li>`;
