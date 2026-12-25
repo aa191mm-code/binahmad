@@ -146,6 +146,10 @@ window.FT = window.FT || {};
   const SKIP = new Set(['بن', 'بنت', 'ابن', 'من', 'ابناء', 'زوجه', 'زوج']);
   const tokens = s => norm(s).split(/\s+/).filter(t => t && !SKIP.has(t));
 
+  // لون ثابت لأبناء كل أم داخل البيت الواحد
+  const MOMS = ['#B8622F', '#2F7D5B', '#B0445F', '#A67C1A', '#5F5A93', '#2B7A9B'];
+  FT.momColor = (f, p) => { const i = p.parent ? f.spouses(p.parent).findIndex(m => m.id === p.other) : -1; return i < 0 ? '' : MOMS[i % MOMS.length]; };
+
   FT.Family = Family;
   FT.g = g;
 })();

@@ -1,31 +1,14 @@
 /* نقطة البداية: البوابة، التنقل، البحث، وضع التحرير، وقائمة الإدارة. */
 (() => {
   const { esc, icon } = FT, S = FT.store, $ = id => document.getElementById(id);
-  const TABS = [['tree', 'network', 'الشجرة'], ['news', 'newspaper', 'الأخبار'], ['photos', 'images', 'الصور']];
+  const NAV = [['tree', 'map', 'خريطة'], ['browse', 'compass', 'تنقل'], ['branches', 'git-fork', 'فروع'], ['nasab', 'scroll-text', 'نسب'], ['kin', 'scale', 'قرابة'], ['list', 'menu', 'قائمة']];
+  const VIEWS = ['home', ...NAV.map(n => n[0]), 'news', 'photos'];
   const KIND = { photos: 'photo', news: 'news' };
-  let tab = 'tree', mode = 'graph', started = false;
+  let tab = 'home', started = false;
   FT.sel = null;
-
-  /* ----- رسم شاشة الدخول: جذر واحد يتفرع ----- */
-  function gateArt() {
-    const svg = $('gate-art'), W = 1200, H = 900, out = [], dots = [];
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'xMidYMax slice');
-    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const grow = (x, y, a, len, w, n) => {
-      const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len, b = (rnd() - 0.5) * len * 0.35;
-      out.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)}Q${(x + (x2 - x) / 2 + b).toFixed(1)} ${(y + (y2 - y) / 2).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke-width="${w.toFixed(1)}" style="--d:${(7 - n) * 0.16}s"/>`);
-      if (n <= 2) dots.push(`<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="${n === 0 ? 5 + rnd() * 7 : 4}" style="--d:${1 + rnd()}s"/>`);
-      if (!n) return;
-      const k = n === 6 ? 5 : n > 3 ? 2 : rnd() > 0.35 ? 2 : 3, spread = n === 6 ? 2.3 : 0.95;
-      for (let i = 0; i < k; i++) grow(x2, y2, Math.min(-0.12, Math.max(-Math.PI + 0.12, a + spread * (i / (k - 1) - 0.5) + (rnd() - 0.5) * 0.2)), len * (n === 6 ? 0.8 : 0.72 + rnd() * 0.14), w * 0.62, n - 1);
-    };
-    grow(W / 2, H + 10, -Math.PI / 2, 230, 26, 6);
-    svg.innerHTML = `<defs><linearGradient id="gs" gradientUnits="userSpaceOnUse" x1="0" y1="${H}" x2="0" y2="0"><stop stop-color="#94A3B8"/><stop offset=".55" stop-color="#CBD5E1"/><stop offset="1" stop-color="#E2E8F0"/></linearGradient></defs><g class="limbs">${out.join('')}</g><g class="buds">${dots.join('')}</g>`;
-  }
 
   /* ----- البوابة ----- */
   async function boot() {
-    gateArt();
     if (FT.config.gateNumeric) $('gate-code').inputMode = 'numeric';
     $('gate-form').addEventListener('submit', async e => {
       e.preventDefault();
@@ -51,32 +34,31 @@
 
   /* ----- الهيكل الثابت ----- */
   function chrome() {
-    document.querySelector('.find-ic').innerHTML = icon('search', 18);
+    $('btn-find').innerHTML = icon('search'); document.querySelector('.top .find-ic').innerHTML = icon('search', 18);
     $('btn-menu').innerHTML = icon('ellipsis');
-    $('btn-kin').innerHTML = `${icon('git-compare-arrows', 18)} صلة القرابة`;
-    const [gB, lB] = document.querySelectorAll('.seg button');
-    gB.innerHTML = `${icon('network', 18)} رسم`; lB.innerHTML = `${icon('list-tree', 18)} قائمة`;
-    document.querySelector('.dock').innerHTML = TABS.map(([k, i, t]) => `<a href="#${k}" data-tab="${k}">${icon(i, 22)}<span>${t}</span></a>`).join('');
-    try { mode = localStorage.getItem('binahmad.view') || 'graph'; } catch { /* تخزين محجوب */ }
-
+    document.querySelector('.brand').innerHTML = `<i>${icon('tree-palm', 22)}</i><span>شجرة البن أحمد</span>`;
+    for (const [k, ic, t] of [['news', 'newspaper', 'الأخبار'], ['photos', 'images', 'الصور']]) { const x = document.querySelector(`.top [data-tab=${k}]`); x.innerHTML = icon(ic, 21); x.setAttribute('aria-label', t); x.title = t; }
+    document.querySelector('.dock').innerHTML = NAV.map(([k, i, t]) => `<a href="#${k}" data-tab="${k}">${icon(i, 20)}<span>${t}</span></a>`).join('');
+    theme();
     FT.tree = new FT.Tree($('graph'), { onPick: id => (id ? FT.showPerson(id, { still: true }) : select(null)), onAdd: id => FT.personForm({ parent: S.item(id), g: '' }), onEdit: id => FT.personForm({ edit: S.item(id) }) });
-    document.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
-    $('btn-kin').onclick = () => FT.kinDialog(FT.sel);
     $('btn-edit').onclick = () => (S.role ? leaveEdit() : FT.editDialog());
     $('btn-menu').onclick = menu;
+    $('btn-theme').onclick = flip;
+    $('btn-find').onclick = () => { document.querySelector('.top').classList.add('finding'); $('q').focus(); };
+    $('q').addEventListener('blur', () => document.querySelector('.top').classList.remove('finding'));
     $('ribbon').onclick = e => { if (e.target.closest('[data-x]')) select(null); else if (e.target.closest('[data-o]')) FT.showPerson(FT.sel); };
     addEventListener('hashchange', () => route());
-    bindSearch();
-    setMode(mode);
+    FT.bindSearch(document.querySelector('.top .find'));
+    addEventListener('keydown', e => { if (e.key === '/' && !document.querySelector('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); tab === 'home' ? document.querySelector('.hfind input').focus() : $('btn-find').onclick(); } });
   }
 
-  function setMode(m) {
-    mode = m;
-    try { localStorage.setItem('binahmad.view', m); } catch { /* تخزين محجوب */ }
-    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
-    $('graph').hidden = m !== 'graph'; $('list').hidden = m !== 'list';
-    if (FT.sel && S.fam) { if (m === 'list') FT.list.reveal($('list'), FT.sel); else requestAnimationFrame(() => FT.tree.focus(FT.sel, { animate: false })); }
+  const dark = () => document.documentElement.dataset.theme === 'dark';
+  function theme() {
+    const b = $('btn-theme'), t = dark() ? 'الوضع الفاتح' : 'الوضع الداكن';
+    b.innerHTML = icon(dark() ? 'sun' : 'moon'); b.setAttribute('aria-label', t); b.title = t;
+    document.querySelector('meta[name=theme-color]').content = dark() ? '#0F1613' : '#F8F6F2';
   }
+  function flip() { document.documentElement.dataset.theme = dark() ? 'light' : 'dark'; try { localStorage.setItem('binahmad.theme', dark() ? 'dark' : 'light'); } catch { /* تخزين محجوب */ } theme(); }
 
   function route(first) {
     const h = location.hash.slice(1);
@@ -86,15 +68,22 @@
       if (S.fam.get(id)) requestAnimationFrame(() => FT.showPerson(id)); else if (first) FT.toast('هذا الشخص غير موجود في الشجرة.', { bad: true });
       return;
     }
-    show(TABS.some(t => t[0] === h) ? h : 'tree');
+    show(!S.fam.root ? 'tree' : VIEWS.includes(h) ? h : 'home');
+  }
+  function draw() {
+    if (!S.fam.root) return;
+    if (FT.pages[tab]) FT.pages[tab]($(`v-${tab}`));
+    else if (tab === 'list') FT.list.render($('list'));
+    else if (KIND[tab]) FT.sections[KIND[tab]]($(`v-${tab}`));
   }
   function show(t) {
     tab = t;
-    TABS.forEach(([k]) => { $(`v-${k}`).hidden = k !== t; });
-    document.querySelectorAll('.dock a').forEach(a => (a.dataset.tab === t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-    if (KIND[t]) FT.sections[KIND[t]]($(`v-${t}`));
-    dot();
-    if (t !== 'tree') scrollTo(0, 0);
+    VIEWS.forEach(k => { $(`v-${k}`).hidden = k !== t; });
+    $('app').dataset.tab = t;
+    document.querySelectorAll('[data-tab]').forEach(a => (a.dataset.tab === t && a.tagName === 'A' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    draw(); dot();
+    if (t === 'list' && FT.sel) FT.list.reveal($('list'), FT.sel); else scrollTo(0, 0);
+    if (t === 'tree' && FT.sel) requestAnimationFrame(() => FT.tree.focus(FT.sel, { animate: false }));
   }
 
   // السحابة قبل رفع أي بيانات
@@ -110,13 +99,12 @@
     });
   }
 
-  const dot = () => { if (tab === 'news') FT.markNews(); document.querySelector('[data-tab=news]').classList.toggle('new', FT.unreadNews()); };
+  const dot = () => { if (tab === 'news') FT.markNews(); document.querySelector('.top [data-tab=news]').classList.toggle('new', FT.unreadNews()); };
 
   FT.refresh = () => {
     bare(); dot();
     FT.tree.render(S.fam);
-    FT.list.render($('list'));
-    if (KIND[tab]) FT.sections[KIND[tab]]($(`v-${tab}`));
+    draw();
     if (FT.sel && !S.fam.get(FT.sel)) select(null); else ribbon();
     FT.refreshProfile();
     const b = $('btn-edit');
@@ -134,26 +122,27 @@
   }
   FT.showPerson = (id, { still } = {}) => {
     if (!S.fam.get(id)) return;
-    if (tab !== 'tree') { history.replaceState(null, '', '#tree'); show('tree'); }
-    if (mode === 'graph') {
+    if (tab === 'tree') {
       const wide = innerWidth > 820;
       FT.tree.focus(id, { k: still ? FT.tree.v.k : undefined, inset: wide ? { left: 440 } : { bottom: $('graph').clientHeight * 0.62 } });
-    } else FT.list.reveal($('list'), id);
+    } else if (tab === 'list') FT.list.reveal($('list'), id);
     select(id);
     FT.profile(id);
   };
+  const toTree = () => { if (tab !== 'tree') { history.pushState(null, '', '#tree'); show('tree'); } };
+  FT.showInTree = id => { FT.sel = null; toTree(); select(id); FT.tree.focus(id, { k: 0.95 }); };
 
   /* ----- البحث ----- */
-  function bindSearch() {
-    const q = $('q'), box = $('hits'); let hits = [], at = 0;
+  FT.bindSearch = root => {
+    const q = root.querySelector('input'), box = root.querySelector('.hits'), key = box.id; let hits = [], at = 0;
     const close = () => { box.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); };
     const draw = () => {
-      box.innerHTML = hits.length ? hits.map((p, i) => `<li id="hit${i}" role="option" aria-selected="${i === at}" data-i="${i}">${FT.avatar(p, 34)}<div><b>${esc(p.full || p.name)}</b><small>${esc(S.fam.nasab(p))}</small></div></li>`).join('') : '<li class="none">لا يوجد فرد بهذا الاسم. جرّب الاسم الأول فقط.</li>';
+      box.innerHTML = hits.length ? hits.map((p, i) => `<li id="${key}${i}" role="option" aria-selected="${i === at}" data-i="${i}">${FT.avatar(p, 34)}<div><b>${esc(p.full || p.name)}</b><small>${esc(S.fam.nasab(p))}</small></div></li>`).join('') : '<li class="none">لا يوجد فرد بهذا الاسم. جرّب الاسم الأول فقط.</li>';
       box.hidden = false; q.setAttribute('aria-expanded', 'true'); FT.hydrate(box);
-      if (hits.length) q.setAttribute('aria-activedescendant', `hit${at}`);
+      if (hits.length) q.setAttribute('aria-activedescendant', `${key}${at}`);
     };
     const run = () => { if (!q.value.trim()) return close(); hits = S.fam.search(q.value); at = 0; draw(); };
-    const pick = i => { const p = hits[i]; if (!p) return; close(); q.value = ''; q.blur(); FT.showPerson(p.id); };
+    const pick = i => { const p = hits[i]; if (!p) return; close(); q.value = ''; q.blur(); if (tab !== 'list') { FT.sel = null; toTree(); } FT.showPerson(p.id); };
     q.addEventListener('input', run); q.addEventListener('focus', run);
     q.addEventListener('keydown', e => {
       if (e.key === 'Escape') return close();
@@ -164,8 +153,7 @@
     box.addEventListener('pointerdown', e => e.preventDefault());
     box.addEventListener('click', e => { const l = e.target.closest('[data-i]'); if (l) pick(+l.dataset.i); });
     q.addEventListener('blur', close);
-    addEventListener('keydown', e => { if (e.key === '/' && !document.querySelector('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); } });
-  }
+  };
 
   /* ----- وضع التحرير ----- */
   FT.editDialog = () => FT.form({
@@ -182,7 +170,7 @@
   /* ----- القائمة والإدارة ----- */
   function menu() {
     const f = S.fam, people = f.all(), gens = Math.max(0, ...people.map(p => f.generation(p))), admin = S.role === 'admin', cloud = S.mode === 'cloud';
-    const stat = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
+    const stat = (n, t) => `<div><b>${FT.num(n)}</b><span>${t}</span></div>`;
     let last = ''; try { last = localStorage.getItem('binahmad.last-export') || ''; } catch { /* تخزين محجوب */ }
     const d = FT.open({
       title: 'عن الأرشيف',
@@ -190,6 +178,7 @@
       <p class="where">${icon(cloud ? 'cloud' : 'hard-drive', 20)}<span>${cloud ? 'الحفظ سحابي: ما يضيفه أي فرع يظهر لبقية العائلة.' : 'الحفظ على هذا الجهاز فقط: ما تضيفه هنا لا يظهر على أجهزة الآخرين حتى يُربط الموقع بالسحابة.'}</span></p>
       ${admin ? `<h4>أدوات المشرف العام</h4><div class="row"><button class="btn" data-m="export">${icon('download', 18)} تصدير نسخة احتياطية</button><button class="btn" data-m="import">${icon('upload', 18)} استيراد نسخة</button>${cloud ? `<button class="btn" data-m="codes">${icon('key-round', 18)} تغيير الرموز</button>` : ''}</div>
       <p class="muted">${last ? `آخر نسخة صُدّرت من هذا الجهاز: ${esc(last)}` : 'لم تُصدّر نسخة احتياطية من هذا الجهاز بعد.'}</p><input type="file" accept=".json,application/json" hidden>` : ''}
+      <div class="row"><button class="btn" data-m="me">${icon('circle-user-round', 18)} ${FT.me() ? `أنا: ${esc(FT.me().name)}` : 'من أنا في الشجرة؟'}</button><button class="btn" data-m="theme">${icon(dark() ? 'sun' : 'moon', 18)} ${dark() ? 'الوضع الفاتح' : 'الوضع الداكن'}</button><button class="btn" data-m="ask">${icon('send', 18)} طلب تعديل</button><button class="btn" data-m="guide">${icon('book-open', 18)} دليل الاستخدام</button></div>
       <div class="row end"><button class="btn" data-m="leave">${icon('log-out', 18)} قفل الموقع على هذا الجهاز</button></div>`,
     });
     const file = d.querySelector('input[type=file]');
@@ -203,6 +192,8 @@
         try { localStorage.setItem('binahmad.last-export', FT.fileDate()); } catch { /* تخزين محجوب */ }
         missing ? FT.toast(`صُدّرت النسخة، لكن تعذّر تضمين ${missing} من الملفات.`, { bad: true }) : FT.toast('جُهّزت النسخة الاحتياطية');
       });
+      const then = { me: FT.chooseMe, theme: flip, ask: () => FT.askEdit(), guide: FT.guide }[m];
+      if (then) { d.close(); then(); }
       if (m === 'import') file.click();
       if (m === 'codes') codes();
       if (m === 'leave') FT.busy(b, async () => { await S.leave(); location.replace(location.pathname + location.search); location.reload(); });

@@ -152,5 +152,5 @@ window.FT = window.FT || {};
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
   FT.fileDate = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
-  FT.count = (n, one, two, few, many) => (n === 0 ? `لا ${many}` : n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? `${n} ${few}` : `${n} ${many}`);
+  FT.count = (n, one, two, few, many) => (n === 0 ? `لا ${many}` : n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? `${FT.num(n)} ${few}` : `${FT.num(n)} ${many}`);
 })();

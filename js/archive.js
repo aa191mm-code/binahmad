@@ -32,7 +32,7 @@ window.FT = window.FT || {};
 
   FT.sections = {
     photo: host => page(host, 'photo', {
-      title: 'أرشيف المجلس والصور', lead: 'صور المجالس والمناسبات والوجوه التي نحب.', add: () => FT.photoForm(), addLabel: 'إضافة صورة',
+      title: 'ألبوم العائلة', lead: 'صور المجالس والمناسبات والوجوه التي نحب.', add: () => FT.photoForm(), addLabel: 'إضافة صورة',
       empty: 'لم تُضف صور بعد', emptyIcon: 'images', chips: branchChips,
       body: l => `<div class="wall">${l.map(m => `<figure style="--r:${Math.min(2, Math.max(0.6, (m.w || 4) / (m.h || 3)))}"><button data-photo="${esc(m.id)}"><img data-file="${esc(m.file)}" alt="${esc(m.caption || names(m) || 'صورة من الأرشيف')}"></button>${m.caption || m.year ? `<figcaption>${esc(m.caption)}${m.year ? ` <span>${esc(m.year)}</span>` : ''}</figcaption>` : ''}</figure>`).join('')}</div>`,
     }),

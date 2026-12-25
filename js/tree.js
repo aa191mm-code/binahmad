@@ -1,7 +1,7 @@
 /* الشجرة المرئية: توزيع البطاقات، خطوط الربط، السحب والتكبير، والخريطة المصغرة. */
 window.FT = window.FT || {};
 (() => {
-  const W = 128, H = 118, LEAF = 48, GAP = 20, MW = 152, MH = 38, LEVEL = 66, STACK = 10, RAIL = 14;
+  const W = 128, H = 118, LEAF = 48, GAP = 20, MW = 168, MH = 38, LEVEL = 66, STACK = 10, RAIL = 14;
   const MIN = 0.18, MAX = 2;
   const svgNS = 'http://www.w3.org/2000/svg';
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -104,8 +104,8 @@ window.FT = window.FT || {};
       Object.assign(this.wires.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
       this.wires.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
       this.wires.innerHTML = `<defs><linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${b.h}">
-          <stop stop-color="#94A3B8"/><stop offset="1" stop-color="#CBD5E1"/></linearGradient></defs>`
-        + L.links.map(l => `<path data-c="${l.child}" d="${l.d}"/>`).join('');
+          <stop stop-color="#7C8F80"/><stop offset="1" stop-color="#A9B5A5"/></linearGradient></defs>`
+        + L.links.map(l => { const c = FT.momColor(fam, fam.get(l.child)); return `<path data-c="${l.child}"${c ? ` style="--w:${c}"` : ''} d="${l.d}"/>`; }).join('');
       this.cards.innerHTML = L.nodes.map(n => this.card(n)).join('');
       FT.hydrate(this.cards);
       this.map.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
@@ -120,8 +120,8 @@ window.FT = window.FT || {};
         <button class="card" data-pick="${id}" aria-label="${e(this.fam.nasab(p))}">${p.avatar ? FT.avatar(p, 24) : FT.icon('ring', 18)}<span class="nm">${e(p.name)}</span></button>${can ? `<div class="quick"><button data-ed="${id}" aria-label="تعديل ${e(p.name)}">${FT.icon('pencil', 12)}</button></div>` : ''}</div>`;
       const sub = p.kunya || p.job || '';
       const root = p.id === this.fam.root.id;
-      const open = !this.collapsed.has(p.id);
-      return `<div class="node ${FT.sexClass(p)}${n.leaf ? ' leaf' : ''}${n.mates ? ' couple' : ''}${root ? ' root' : ''}" data-id="${id}" style="left:${n.x - n.w / 2}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
+      const open = !this.collapsed.has(p.id), hue = FT.momColor(this.fam, p);
+      return `<div class="node ${FT.sexClass(p)}${n.leaf ? ' leaf' : ''}${n.mates ? ' couple' : ''}${root ? ' root' : ''}${hue ? ' hue' : ''}" data-id="${id}" style="${hue ? `--m:${hue};` : ''}left:${n.x - n.w / 2}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
         <button class="card" data-pick="${id}" aria-label="${e(this.fam.nasab(p))}">${FT.avatar(p, n.leaf ? 30 : 46)}
           <span class="nm">${e(root ? FT.keep(p.full || p.name) : p.name)}</span>${sub && !root ? `<span class="sb">${e(sub)}</span>` : root ? '<span class="sb">الجد المؤسس</span>' : ''}</button>
         ${n.total ? `<button class="fold" data-fold="${id}" aria-expanded="${open}" aria-label="${open ? 'طي' : 'إظهار'} أبناء ${e(p.name)}">${open ? FT.icon('minus', 13) : n.total}</button>` : ''}${can ? `<div class="quick"><button data-ed="${id}" aria-label="تعديل ${e(p.name)}">${FT.icon('pencil', 14)}</button><button data-add="${id}" aria-label="إضافة ابن أو بنت لـ ${e(p.name)}">${FT.icon('plus', 16)}</button></div>` : ''}</div>`;
@@ -158,13 +158,13 @@ window.FT = window.FT || {};
       this.go({ k: z, x: (inset.left || 0) + w / 2 - n.x * z, y: Math.max((t + h) / 2, t + n.h * z / 2) - (n.y + n.h / 2) * z }, animate);
     }
     // المساحة التي يشغلها الشريط العلوي والسفلي
-    pad() { return { t: innerWidth > 820 ? 150 : 196, b: 116 }; }
+    pad() { return { t: 26, b: 30 }; }
     home(animate = true) {
       if (!this.L) return;
       this.first = true;
       const w = this.host.clientWidth, h = this.host.clientHeight, b = this.L.box, p = this.pad();
       const fit = Math.min(w / b.w, (h - p.t - p.b) / b.h);
-      if (fit > 0.62) return this.fit(animate);
+      if (fit > 0.6) return this.fit(animate);
       // على الجوال نبدأ من الجد وزوجتيه بحجم مقروء بدل شجرة كاملة لا تُقرأ
       const r = this.pos.get(this.fam.root.id), k = clamp(w / (r.w + 90), 0.62, 0.9);
       this.go({ k, x: w / 2 - r.x * k, y: p.t + 10 }, animate);
@@ -191,7 +191,7 @@ window.FT = window.FT || {};
       this.raf = requestAnimationFrame(step);
     }
     apply() {
-      if (!this.L) return;
+      if (!this.L || !this.host.clientWidth) return;
       const v = this.v, w = this.host.clientWidth, h = this.host.clientHeight, b = this.L.box, m = 90;
       // لا نسمح للشجرة بالخروج الكامل من الشاشة
       v.x = clamp(v.x, m - (b.x + b.w) * v.k, w - m - b.x * v.k);

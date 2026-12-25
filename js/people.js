@@ -38,9 +38,10 @@ window.FT = window.FT || {};
       <p class="muted">${esc([p.kunya, p.id === f.root.id ? 'الجد المؤسس' : FT.branches[p.branch]].filter(Boolean).join('، '))}</p></div></div>
     ${line.length > 1 ? `<div class="nasab"><p>${esc(f.nasab(me))}</p></div>` : p.spouseOf ? `<div class="nasab"><p>${esc(f.nasab(me))}</p></div>` : ''}
     <div class="row">
-      <button class="btn" data-a="kin">${icon('git-compare-arrows', 18)} صلة القرابة</button>
+      <button class="btn" data-a="kin">${icon('scale', 18)} صلة القرابة</button>
       <button class="btn" data-a="copy">${icon('copy', 18)} نسخ النسب</button>
       <button class="btn" data-a="share">${icon('share-2', 18)} مشاركة</button>
+      <button class="btn" data-a="tree">${icon('map', 18)} في الشجرة</button>
     </div>
     ${can ? `<div class="tools"><strong>التحرير</strong><div class="row">
       ${p.spouseOf ? `<button class="btn" data-a="add-m">${icon('user-plus', 18)} إضافة ابن</button><button class="btn" data-a="add-f">${icon('user-plus', 18)} إضافة بنت</button>` : `<button class="btn" data-a="add-m">${icon('user-plus', 18)} إضافة ابن</button><button class="btn" data-a="add-f">${icon('user-plus', 18)} إضافة بنت</button>
@@ -73,12 +74,12 @@ window.FT = window.FT || {};
     const a = e.target.closest('[data-a]')?.dataset.a, p = S.item(id);
     if (!a || !p) return;
     const nasab = S.fam.nasab(S.fam.get(id));
-    if (a === 'kin') FT.kinDialog(id);
+    if (a === 'kin') { d.close(); FT.goPage('kin', id); }
+    if (a === 'tree') { d.close(); FT.showInTree(id); }
     if (a === 'copy') FT.copy(nasab);
     if (a === 'share') {
       const text = `${nasab}\n${link(p)}`;
-      if (navigator.share) navigator.share({ text }).catch(() => {});
-      else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      FT.share(text);
     }
     if (a === 'add-m' || a === 'add-f') personForm(p.spouseOf ? { parent: S.item(p.spouseOf), other: p.id, g: a.slice(-1) } : { parent: p, g: a.slice(-1) });
     if (a === 'mate') personForm({ mateOf: p });
@@ -200,27 +201,9 @@ window.FT = window.FT || {};
     });
   }
 
-  /* ----- صلة القرابة ----- */
-  FT.kinDialog = first => {
-    const opts = [['', 'اختر شخصاً…'], ...FT.peopleOptions()];
-    const d = FT.open({
-      title: 'صلة القرابة',
-      body: `<p class="muted">اختر شخصين لمعرفة ما يربطهما.</p><div class="form">${FT.field({ name: 'a', label: 'الأول', type: 'select', options: opts, value: first, cls: 'wide' })}${FT.field({ name: 'b', label: 'الثاني', type: 'select', options: opts, cls: 'wide' })}</div><div class="kin" aria-live="polite"></div>`,
-    });
-    const [a, b] = d.querySelectorAll('select'), out = d.querySelector('.kin');
-    const col = (l, top) => `<ol>${l.filter(p => p.id !== top?.id).reverse().map(p => `<li>${esc(p.name)}</li>`).join('')}</ol>`;
-    const draw = () => {
-      if (!a.value || !b.value) { out.innerHTML = ''; return; }
-      const r = S.fam.relation(S.fam.get(a.value), S.fam.get(b.value));
-      out.innerHTML = !r ? '<p>لا توجد صلة مسجلة بينهما في الشجرة.</p>'
-        : `<p class="kin-text">${esc(r.text)}</p>${r.top && r.a.length + r.b.length > 2 ? `<div class="kin-top">${esc(r.top.name)}</div><div class="kin-cols">${col(r.a, r.top)}${col(r.b, r.top)}</div>` : ''}`;
-    };
-    a.onchange = b.onchange = draw;
-  };
-
-  /* ----- عرض القائمة للجوال ----- */
+  /* ----- عرض القائمة ----- */
   const openRows = new Set();
-  let seeded = false;
+  let seeded = false, only = '';
   FT.list = {
     render(host) {
       const f = S.fam;
@@ -230,15 +213,18 @@ window.FT = window.FT || {};
         const sub = [f.spouses(p.id).length ? `${g(p, f.spouses(p.id).length > 1 ? 'زوجاته' : 'زوجته', 'زوجها')}: ${f.spouses(p.id).map(m => m.name).join('، ')}` : '', p.kunya, p.job, kids.length ? FT.count(kids.length, 'ابن واحد', 'اثنان من الأبناء', 'أبناء', 'ابناً') : ''].filter(Boolean).join('، ');
         const groups = []; // الأبناء مجمّعون حسب الأم أو الأب
         kids.forEach(c => { const o = f.get(c.other); const last = groups[groups.length - 1]; last && last.o === o ? last.l.push(c) : groups.push({ o, l: [c] }); });
-        return `<li data-row="${id}"><div class="lrow ${FT.sexClass(p)}${FT.sel === p.id ? ' sel' : ''}">
+        return `<li data-row="${id}"${FT.momColor(f, p) ? ` style="--m:${FT.momColor(f, p)}"` : ''}><div class="lrow ${FT.sexClass(p)}${FT.sel === p.id ? ' sel' : ''}">
           ${kids.length ? `<button class="tw" data-tw="${id}" aria-expanded="${open}" aria-label="${open ? 'طي' : 'توسيع'} أبناء ${esc(p.name)}">${icon('chevron-down', 18)}</button>` : '<i class="tw"></i>'}
           <button class="who" data-pick="${id}">${FT.avatar(p, 38)}<span><b>${esc(p.id === f.root.id ? p.full || p.name : p.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button></div>
-          ${open && kids.length ? groups.map(x => `${x.o ? `<button class="mother" data-pick="${esc(x.o.id)}">${g(x.o, 'الأب', 'الأم')}: ${esc(x.o.name)}</button>` : ''}<ul>${x.l.map(row).join('')}</ul>`).join('') : ''}</li>`;
+          ${open && kids.length ? groups.map(x => `${x.o ? `<button class="mother mdot" style="--m:${FT.momColor(f, x.l[0])}" data-pick="${esc(x.o.id)}">أبناء ${esc(x.o.name)}</button>` : ''}<ul>${x.l.map(row).join('')}</ul>`).join('') : ''}</li>`;
       };
-      host.innerHTML = `<div class="row list-tools"><button class="btn" data-all="1">${icon('chevrons-up-down', 18)} توسيع الكل</button><button class="btn" data-all="0">${icon('chevrons-down-up', 18)} طي الكل</button></div><ul class="rows">${f.root ? row(f.root) : ''}</ul>`;
+      if (only && !f.get(only)) only = '';
+      host.innerHTML = `<div class="phead"><span class="badge">عرض القوائم</span><h2>تصفح العائلة</h2><p>اضغط على أي شخص لعرض ملفه، وعلى السهم لعرض أبنائه</p></div>
+        <div class="seg" role="group" aria-label="الفرع">${[['', 'الكل'], ...Object.entries(FT.branches).filter(([k]) => k !== 'root' && f.get(k))].map(([k, t]) => `<button data-only="${k}" aria-pressed="${k === only}">${esc(t)}</button>`).join('')}</div><div class="row list-tools"><button class="btn" data-all="1">${icon('chevrons-up-down', 18)} توسيع الكل</button><button class="btn" data-all="0">${icon('chevrons-down-up', 18)} طي الكل</button></div><ul class="rows">${f.root ? row(only ? f.get(only) : f.root) : ''}</ul>`;
       FT.hydrate(host);
       host.onclick = e => {
-        const t = e.target.closest('[data-tw]'), pick = e.target.closest('[data-pick]'), all = e.target.closest('[data-all]');
+        const t = e.target.closest('[data-tw]'), pick = e.target.closest('[data-pick]'), all = e.target.closest('[data-all]'), on = e.target.closest('[data-only]');
+        if (on) { only = on.dataset.only; if (only) openRows.add(only); this.render(host); return; }
         if (t) { const id = t.dataset.tw; openRows.has(id) ? openRows.delete(id) : openRows.add(id); this.render(host); host.querySelector(`[data-tw="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); }
         else if (pick) FT.showPerson(pick.dataset.pick);
         else if (all) { openRows.clear(); if (all.dataset.all === '1') f.all().forEach(p => openRows.add(p.id)); this.render(host); }
@@ -246,6 +232,7 @@ window.FT = window.FT || {};
     },
     reveal(host, id) {
       const f = S.fam, p = f.get(id); if (!p) return;
+      only = '';
       f.line(p.spouseOf ? f.get(p.spouseOf) : p).slice(p.spouseOf ? 0 : 1).forEach(q => openRows.add(q.id));
       this.render(host);
       host.querySelector(`[data-row="${CSS.escape(p.spouseOf || id)}"]`)?.firstElementChild.scrollIntoView({ block: 'center' });
