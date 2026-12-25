@@ -44,7 +44,7 @@ window.FT = window.FT || {};
     </div>
     ${can ? `<div class="tools"><strong>التحرير</strong><div class="row">
       ${p.spouseOf ? `<button class="btn" data-a="add-m">${icon('user-plus', 18)} إضافة ابن</button><button class="btn" data-a="add-f">${icon('user-plus', 18)} إضافة بنت</button>` : `<button class="btn" data-a="add-m">${icon('user-plus', 18)} إضافة ابن</button><button class="btn" data-a="add-f">${icon('user-plus', 18)} إضافة بنت</button>
-      <button class="btn" data-a="mate">${icon('heart', 18)} ${g(p, 'إضافة زوجة', 'إضافة زوج')}</button>`}
+      <button class="btn" data-a="mate">${icon('ring', 18)} ${g(p, 'إضافة زوجة', 'إضافة زوج')}</button>`}
       <button class="btn solid" data-a="edit">${icon('pencil', 18)} تعديل</button>
       ${p.id === f.root.id || p.id === p.branch && S.role !== 'admin' ? '' : `<button class="btn danger" data-a="del">${icon('trash-2', 18)} حذف</button>`}</div></div>` : ''}
     <dl class="facts">
@@ -52,7 +52,7 @@ window.FT = window.FT || {};
       ${died(p) ? fact('calendar', 'سنة الوفاة', p.death) : ''}
       ${fact('briefcase', 'المهنة', p.job)}
       ${fact('map-pin', 'مكان السكن', p.place)}
-      ${other || p.motherNote ? `<div>${icon('heart', 18)}<dt>${other ? g(other, 'الأب', 'الأم') : 'الأم'}</dt><dd>${other ? chip(other) : esc(p.motherNote)}</dd></div>` : ''}
+      ${other || p.motherNote ? `<div>${icon('user', 18)}<dt>${other ? g(other, 'الأب', 'الأم') : 'الأم'}</dt><dd>${other ? chip(other) : esc(p.motherNote)}</dd></div>` : ''}
     </dl>
     <h4>النبذة</h4><div class="bio">${p.bio ? esc(p.bio) : '<span class="muted">— لم تُكتب بعد</span>'}</div>
     ${par ? `<h4>${g(par, 'الوالد', 'الوالدة')}</h4><div class="chips">${chip(par)}</div>` : ''}

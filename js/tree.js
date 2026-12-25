@@ -117,7 +117,7 @@ window.FT = window.FT || {};
     card(n) {
       const p = n.p, e = FT.esc, id = e(p.id), can = FT.store.can(p.branch);
       if (n.mate) return `<div class="node is-mate ${FT.sexClass(p)}${n.edge}" data-id="${id}" style="left:${n.x - n.w / 2}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
-        <button class="card" data-pick="${id}" aria-label="${e(this.fam.nasab(p))}">${p.avatar ? FT.avatar(p, 24) : FT.icon('heart', 14)}<span class="nm">${e(p.name)}</span></button>${can ? `<div class="quick"><button data-ed="${id}" aria-label="تعديل ${e(p.name)}">${FT.icon('pencil', 12)}</button></div>` : ''}</div>`;
+        <button class="card" data-pick="${id}" aria-label="${e(this.fam.nasab(p))}">${p.avatar ? FT.avatar(p, 24) : FT.icon('ring', 18)}<span class="nm">${e(p.name)}</span></button>${can ? `<div class="quick"><button data-ed="${id}" aria-label="تعديل ${e(p.name)}">${FT.icon('pencil', 12)}</button></div>` : ''}</div>`;
       const sub = p.kunya || p.job || '';
       const root = p.id === this.fam.root.id;
       const open = !this.collapsed.has(p.id);
