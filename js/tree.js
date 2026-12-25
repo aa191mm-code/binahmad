@@ -1,7 +1,7 @@
 /* الشجرة المرئية: توزيع البطاقات، خطوط الربط، السحب والتكبير، والخريطة المصغرة. */
 window.FT = window.FT || {};
 (() => {
-  const W = 128, H = 118, LEAF = 48, GAP = 20, MATE = 34, LEVEL = 66, STACK = 10, RAIL = 14;
+  const W = 128, H = 118, LEAF = 48, GAP = 20, MW = 152, MH = 38, LEVEL = 66, STACK = 10, RAIL = 14;
   const MIN = 0.18, MAX = 2;
   const svgNS = 'http://www.w3.org/2000/svg';
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -9,22 +9,25 @@ window.FT = window.FT || {};
   /* ----- التوزيع: كل فرع كتلة، والكتل تتلاصق دون تداخل. نحسب من اليسار ثم نعكس ليبدأ الأكبر من اليمين ----- */
   function layout(fam, collapsed) {
     const nodes = [], links = [];
+    // صف فيه أزواج يحتاج ارتفاعاً إضافياً لشريطهم
+    const extra = [];
+    const scan = (p, d) => { if (fam.spouses(p.id).length) extra[d] = MH; if (!collapsed.has(p.id)) fam.children(p.id).forEach(c => scan(c, d + 1)); };
+    if (fam.root) scan(fam.root, 0);
+    const rowY = d => { let y = 0; for (let i = 0; i < d; i++) y += H + LEVEL + (extra[i] || 0); return y; };
     const build = (p, depth) => {
-      const y = depth * (H + LEVEL);
+      const y = rowY(depth);
       const mates = fam.spouses(p.id), kids = collapsed.has(p.id) ? [] : fam.children(p.id);
-      const own = [{ p, x: 0, y, w: W, h: H, total: fam.children(p.id).length }];
-      const slot = mates.length === 1 ? [1] : mates.map((_, i) => (i === 0 ? -1 : i));
+      // الزوجان وحدة واحدة: الفرد في الأعلى، وشريط الأزواج ملتصق أسفله
+      const bw = mates.length ? mates.length * MW : W, bottom = y + H + (mates.length ? MH : 0);
+      const own = [{ p, x: 0, y, w: bw, h: H, total: fam.children(p.id).length, mates: mates.length }];
       const matePos = new Map();
-      mates.forEach((m, i) => { const x = slot[i] * (W + MATE); matePos.set(m.id, x); own.push({ p: m, x, y, w: W, h: H, mate: true, of: p.id }); });
-      const lines = mates.map(m => ({ mate: m.id, from: 0, to: matePos.get(m.id), y: y + H / 2 }));
-      const origin = c => {
-        const mx = matePos.get(c.other);
-        return mx === undefined ? { x: 0, y: y + H } : { x: mx - Math.sign(mx) * (W + MATE) / 2, y: y + H / 2, drop: y + H };
-      };
+      mates.forEach((m, i) => { const x = (i - (mates.length - 1) / 2) * MW; matePos.set(m.id, x); own.push({ p: m, x, y: y + H, w: MW, h: MH, mate: true, edge: `${i === 0 ? ' first' : ''}${i === mates.length - 1 ? ' last' : ''}` }); });
+      const lines = [];
+      const origin = c => ({ x: matePos.get(c.other) ?? 0, y: bottom });
       if (!kids.length) return { nodes: own, lines };
 
-      const cy = y + H + LEVEL;
-      const leaves = kids.length > 1 && !mates.length && kids.every(c => !fam.children(c.id).length && !fam.spouses(c.id).length);
+      const cy = rowY(depth + 1);
+      const leaves = kids.length > 1 && mates.length < 2 && kids.every(c => !fam.children(c.id).length && !fam.spouses(c.id).length);
       if (leaves) {
         kids.forEach((c, i) => {
           const ty = cy + i * (LEAF + STACK);
@@ -53,15 +56,14 @@ window.FT = window.FT || {};
     };
     const shift = (s, d) => {
       s.nodes.forEach(n => { n.x += d; });
-      s.lines.forEach(l => { if (l.mate) { l.from += d; l.to += d; } else { l.x += d; l.o = { ...l.o, x: l.o.x + d }; } });
+      s.lines.forEach(l => { l.x += d; l.o = { ...l.o, x: l.o.x + d }; });
     };
     if (!fam.root) return { nodes, links, box: { x: 0, y: 0, w: 1, h: 1 } };
     const t = build(fam.root, 0);
     t.nodes.forEach(n => { n.x = -n.x; });
     for (const l of t.lines) {
-      if (l.mate) { links.push({ mate: l.mate, d: `M${-l.from} ${l.y}H${-l.to}` }); continue; }
-      const ox = -l.o.x, x = -l.x, s = l.o.drop || l.o.y;
-      const head = `M${ox} ${l.o.y}${l.o.drop ? `V${s}` : ''}`;
+      const ox = -l.o.x, x = -l.x, s = l.o.y;
+      const head = `M${ox} ${s}`;
       if (l.stack) {
         const j = l.top - 14;
         links.push({ child: l.child, d: `${head}C${ox} ${s + 40} ${x} ${j - 34} ${x} ${j}V${l.y - 10}Q${x} ${l.y} ${x - RAIL} ${l.y}` });
@@ -70,8 +72,8 @@ window.FT = window.FT || {};
         links.push({ child: l.child, d: `${head}C${ox} ${m} ${x} ${m} ${x} ${l.y}` });
       }
     }
-    const P = 30, xs = t.nodes.map(n => n.x), bot = Math.max(...t.nodes.map(n => n.y + n.h));
-    const x0 = Math.min(...xs) - W / 2 - P, x1 = Math.max(...xs) + W / 2 + P;
+    const P = 30, bot = Math.max(...t.nodes.map(n => n.y + n.h));
+    const x0 = Math.min(...t.nodes.map(n => n.x - n.w / 2)) - P, x1 = Math.max(...t.nodes.map(n => n.x + n.w / 2)) + P;
     return { nodes: t.nodes, links, box: { x: x0, y: -P, w: x1 - x0, h: bot + 2 * P } };
   }
 
@@ -103,7 +105,7 @@ window.FT = window.FT || {};
       this.wires.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
       this.wires.innerHTML = `<defs><linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${b.h}">
           <stop stop-color="#94A3B8"/><stop offset="1" stop-color="#CBD5E1"/></linearGradient></defs>`
-        + L.links.map(l => `<path class="${l.mate ? 'mate' : ''}" data-c="${l.child || l.mate}" d="${l.d}"/>`).join('');
+        + L.links.map(l => `<path data-c="${l.child}" d="${l.d}"/>`).join('');
       this.cards.innerHTML = L.nodes.map(n => this.card(n)).join('');
       FT.hydrate(this.cards);
       this.map.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
@@ -113,14 +115,16 @@ window.FT = window.FT || {};
     }
 
     card(n) {
-      const p = n.p, e = FT.esc, id = e(p.id);
-      const sub = p.kunya || p.job || (n.mate ? FT.g(p, 'زوج', 'زوجة') : '');
+      const p = n.p, e = FT.esc, id = e(p.id), can = FT.store.can(p.branch);
+      if (n.mate) return `<div class="node is-mate ${FT.sexClass(p)}${n.edge}" data-id="${id}" style="left:${n.x - n.w / 2}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
+        <button class="card" data-pick="${id}" aria-label="${e(this.fam.nasab(p))}">${p.avatar ? FT.avatar(p, 24) : FT.icon('heart', 14)}<span class="nm">${e(p.name)}</span></button>${can ? `<div class="quick"><button data-ed="${id}" aria-label="تعديل ${e(p.name)}">${FT.icon('pencil', 12)}</button></div>` : ''}</div>`;
+      const sub = p.kunya || p.job || '';
       const root = p.id === this.fam.root.id;
       const open = !this.collapsed.has(p.id);
-      return `<div class="node ${FT.sexClass(p)}${n.leaf ? ' leaf' : ''}${n.mate ? ' is-mate' : ''}${root ? ' root' : ''}" data-id="${id}" style="left:${n.x - n.w / 2}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
+      return `<div class="node ${FT.sexClass(p)}${n.leaf ? ' leaf' : ''}${n.mates ? ' couple' : ''}${root ? ' root' : ''}" data-id="${id}" style="left:${n.x - n.w / 2}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
         <button class="card" data-pick="${id}" aria-label="${e(this.fam.nasab(p))}">${FT.avatar(p, n.leaf ? 30 : 46)}
           <span class="nm">${e(root ? FT.keep(p.full || p.name) : p.name)}</span>${sub && !root ? `<span class="sb">${e(sub)}</span>` : root ? '<span class="sb">الجد المؤسس</span>' : ''}</button>
-        ${n.total ? `<button class="fold" data-fold="${id}" aria-expanded="${open}" aria-label="${open ? 'طي' : 'إظهار'} أبناء ${e(p.name)}">${open ? FT.icon('minus', 13) : n.total}</button>` : ''}${FT.store.can(p.branch) ? `<div class="quick"><button data-ed="${id}" aria-label="تعديل ${e(p.name)}">${FT.icon('pencil', 14)}</button>${n.mate ? '' : `<button data-add="${id}" aria-label="إضافة ابن أو بنت لـ ${e(p.name)}">${FT.icon('plus', 16)}</button>`}</div>` : ''}</div>`;
+        ${n.total ? `<button class="fold" data-fold="${id}" aria-expanded="${open}" aria-label="${open ? 'طي' : 'إظهار'} أبناء ${e(p.name)}">${open ? FT.icon('minus', 13) : n.total}</button>` : ''}${can ? `<div class="quick"><button data-ed="${id}" aria-label="تعديل ${e(p.name)}">${FT.icon('pencil', 14)}</button><button data-add="${id}" aria-label="إضافة ابن أو بنت لـ ${e(p.name)}">${FT.icon('plus', 16)}</button></div>` : ''}</div>`;
     }
 
     // إضاءة مسار النسب حتى الجد
@@ -129,7 +133,7 @@ window.FT = window.FT || {};
       const on = new Set(), wires = new Set();
       if (p) {
         const base = p.spouseOf ? this.fam.get(p.spouseOf) : p;
-        on.add(p.id); if (p.spouseOf) wires.add(p.id);
+        on.add(p.id);
         this.fam.line(base).forEach(q => { on.add(q.id); wires.add(q.id); });
       }
       this.host.classList.toggle('tracing', !!p);
@@ -162,7 +166,7 @@ window.FT = window.FT || {};
       const fit = Math.min(w / b.w, (h - p.t - p.b) / b.h);
       if (fit > 0.62) return this.fit(animate);
       // على الجوال نبدأ من الجد وزوجتيه بحجم مقروء بدل شجرة كاملة لا تُقرأ
-      const k = clamp(w / (3 * W + 2 * MATE + 36), 0.62, 1), r = this.pos.get(this.fam.root.id);
+      const r = this.pos.get(this.fam.root.id), k = clamp(w / (r.w + 90), 0.62, 0.9);
       this.go({ k, x: w / 2 - r.x * k, y: p.t + 10 }, animate);
     }
     fit(animate = true) {

@@ -227,7 +227,7 @@ window.FT = window.FT || {};
       if (!seeded) { seeded = true; f.all().forEach(p => f.children(p.id).length && f.generation(p) <= 1 && openRows.add(p.id)); }
       const row = p => {
         const kids = f.children(p.id), open = openRows.has(p.id), id = esc(p.id);
-        const sub = [p.kunya, p.job, kids.length ? FT.count(kids.length, 'ابن واحد', 'اثنان من الأبناء', 'أبناء', 'ابناً') : ''].filter(Boolean).join('، ');
+        const sub = [f.spouses(p.id).length ? `${g(p, f.spouses(p.id).length > 1 ? 'زوجاته' : 'زوجته', 'زوجها')}: ${f.spouses(p.id).map(m => m.name).join('، ')}` : '', p.kunya, p.job, kids.length ? FT.count(kids.length, 'ابن واحد', 'اثنان من الأبناء', 'أبناء', 'ابناً') : ''].filter(Boolean).join('، ');
         const groups = []; // الأبناء مجمّعون حسب الأم أو الأب
         kids.forEach(c => { const o = f.get(c.other); const last = groups[groups.length - 1]; last && last.o === o ? last.l.push(c) : groups.push({ o, l: [c] }); });
         return `<li data-row="${id}"><div class="lrow ${FT.sexClass(p)}${FT.sel === p.id ? ' sel' : ''}">
