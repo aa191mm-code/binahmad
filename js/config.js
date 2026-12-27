@@ -12,6 +12,9 @@ FT.config = {
   // لوحة أرقام على الجوال في شاشة الدخول. اجعلها false إذا غيّرت رمز العائلة إلى حروف.
   gateNumeric: true,
 
+  // المفتاح العام للإشعارات (المفتاح السري داخل قاعدة البيانات فقط)
+  pushKey: 'BFzA9NCDcP2Qq4WuS5OBXe9E5V2UmxGyywpg4usQKycLhfMh50_Uaf3zPSkuUdw2YDXTg9C2zQofL37c4TQnm40',
+
   founderId: 'hussain',
   maxAudioMB: 45,
 };

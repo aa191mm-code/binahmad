@@ -281,3 +281,10 @@ body:has(.dlg.side[open]) .ribbon{visibility:hidden} /* النسب مكتوب د
 .gate-card a.btn{margin-top:-2px}
 @media(max-width:820px){.trip{grid-template-columns:1fr;padding:14px;gap:18px}.trip-in{padding:0 4px 4px}.tripband .poster{max-width:300px;margin-inline:auto}.stats{grid-template-columns:repeat(3,1fr);gap:10px}}
 @media(max-width:480px){.app:not([data-tab=home]) .brand span{display:none}}
+
+/* التطبيق والإشعارات */
+.appband{padding:26px 14px 0;display:grid;justify-items:center}
+.appcard{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:16px;align-items:center;max-width:860px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:16px 18px;text-align:start}
+.appcard img{border-radius:15px}.appcard h3{font:800 19px/1.5 var(--hd)}.appcard p{color:var(--mut)}
+.steps{display:grid;gap:10px}.steps li{display:grid;grid-template-columns:34px minmax(0,1fr) 46px;gap:12px;align-items:center;background:var(--goldb);border-radius:16px;padding:12px 14px;line-height:1.7}.steps i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--card);font:800 17px var(--hd)}.steps .key{display:grid;place-items:center;height:46px;border-radius:13px;background:var(--card);color:var(--goldt)}
+@media(max-width:820px){.appcard{grid-template-columns:60px minmax(0,1fr)}.appcard .row{grid-column:1/-1}}

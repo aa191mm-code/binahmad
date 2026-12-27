@@ -36,7 +36,7 @@
   }
 
   function start() {
-        if (!started) { started = true; chrome(); S.watch(FT.refresh); }
+        if (!started) { started = true; chrome(); S.watch(FT.refresh); FT.deviceReady(); }
     face();
     FT.refresh();
     route(true);
@@ -189,11 +189,12 @@
       <p class="where">${icon(cloud ? 'cloud' : 'hard-drive', 20)}<span>${cloud ? 'الحفظ سحابي: ما يضيفه أي فرع يظهر لبقية العائلة.' : 'الحفظ على هذا الجهاز فقط: ما تضيفه هنا لا يظهر على أجهزة الآخرين حتى يُربط الموقع بالسحابة.'}</span></p>
       ${admin ? `<h4>أدوات المشرف العام</h4><div class="row"><button class="btn" data-m="export">${icon('download', 18)} تصدير نسخة احتياطية</button><button class="btn" data-m="import">${icon('upload', 18)} استيراد نسخة</button>${cloud ? `<button class="btn" data-m="codes">${icon('key-round', 18)} تغيير الرموز</button>` : ''}</div>
       <p class="muted">${last ? `آخر نسخة صُدّرت من هذا الجهاز: ${esc(last)}` : 'لم تُصدّر نسخة احتياطية من هذا الجهاز بعد.'}</p><input type="file" accept=".json,application/json" hidden>` : ''}
-      <div class="row"><button class="btn" data-m="me">${icon('circle-user-round', 18)} ${FT.me() ? `أنا: ${esc(FT.me().name)}` : 'من أنا في الشجرة؟'}</button><button class="btn" data-m="theme">${icon(dark() ? 'sun' : 'moon', 18)} ${dark() ? 'الوضع الفاتح' : 'الوضع الداكن'}</button><button class="btn" data-m="ask">${icon('send', 18)} طلب تعديل</button><button class="btn" data-m="pub">${icon('globe', 18)} الصفحة العامة</button><button class="btn" data-m="guide">${icon('book-open', 18)} دليل الاستخدام</button></div>
+      <div class="row">${FT.appButtons()}<button class="btn" data-m="me">${icon('circle-user-round', 18)} ${FT.me() ? `أنا: ${esc(FT.me().name)}` : 'من أنا في الشجرة؟'}</button><button class="btn" data-m="theme">${icon(dark() ? 'sun' : 'moon', 18)} ${dark() ? 'الوضع الفاتح' : 'الوضع الداكن'}</button><button class="btn" data-m="ask">${icon('send', 18)} طلب تعديل</button><button class="btn" data-m="pub">${icon('globe', 18)} الصفحة العامة</button><button class="btn" data-m="guide">${icon('book-open', 18)} دليل الاستخدام</button></div>
       <div class="row end"><button class="btn" data-m="leave">${icon('log-out', 18)} قفل الموقع على هذا الجهاز</button></div>`,
     });
     const file = d.querySelector('input[type=file]');
     d.addEventListener('click', e => {
+      const ap = e.target.closest('[data-app]'); if (ap) { d.close(); return FT.appAct(ap); }
       const b = e.target.closest('[data-m]'); if (!b) return;
       const m = b.dataset.m;
       if (m === 'export') FT.busy(b, async () => {
@@ -207,7 +208,7 @@
       if (then) { d.close(); then(); }
       if (m === 'import') file.click();
       if (m === 'codes') codes();
-      if (m === 'leave') FT.busy(b, async () => { await S.leave(); location.replace(location.pathname + location.search); location.reload(); });
+      if (m === 'leave') FT.busy(b, async () => { await FT.pushOff(); await S.leave(); location.replace(location.pathname + location.search); location.reload(); });
     });
     if (file) file.onchange = () => FT.busy(d.querySelector('[data-m=import]'), async () => {
       const x = S.parseBackup(await file.files[0].text()); file.value = '';

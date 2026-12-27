@@ -138,16 +138,18 @@ window.FT = window.FT || {};
         { name: 'photo', label: m?.file ? 'تغيير الصورة' : 'صورة (اختيارية)', type: 'file', accept: 'image/*', cls: 'wide' },
         m?.file && { name: 'noPhoto', label: 'إزالة الصورة الحالية', type: 'check', cls: 'wide' },
         { name: 'public', label: 'إظهاره في الصفحة العامة (يراه أي شخص بدون رمز)', type: 'check', value: m?.public, cls: 'wide' },
+        FT.notifyField(m),
         branchField(m?.branch || (people[0] && S.fam.get(people[0]).branch)),
         { type: 'html', html: pick.html },
       ],
       onSubmit: async v => {
-        const { photo, noPhoto, branch: _b, ...base } = v, branch = pickBranch(v, m), old = m?.file;
+        const { photo, noPhoto, notify, branch: _b, ...base } = v, branch = pickBranch(v, m), old = m?.file;
         const rec = { ...(m || { id: FT.uid('nw'), at: Date.now() }), ...base, people: pick.ids, branch };
         if (photo) rec.file = await S.putFile(branch, (await FT.shrinkImage(photo)).blob); else if (noPhoto) delete rec.file;
         await S.save('news', rec);
         if (old && old !== rec.file) await S.removeFile(old);
-        FT.refresh(); FT.toast(m ? 'حُفظ التعديل' : 'نُشر الخبر');
+        const said = m ? 'حُفظ التعديل' : 'نُشر الخبر';
+        FT.refresh(); FT.toast(said); if (notify) FT.announce(rec.id, said);
       },
     });
     pick.bind(d);

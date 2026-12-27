@@ -119,14 +119,15 @@ window.FT = window.FT || {};
         { name: 'theme', label: 'تصميم الإعلان', type: 'select', value: t?.theme || '', cls: 'wide', options: [['', 'تلقائي حسب التاريخ'], ...Object.entries(THEMES)] },
         { name: 'text', label: 'تفاصيل (اختياري)', type: 'area', value: t?.text, cls: 'wide', rows: 4 },
         { name: 'public', label: 'إظهارها في الصفحة العامة (يراها أي شخص بدون رمز)', type: 'check', value: t?.public, cls: 'wide' },
+        FT.notifyField(t),
       ],
       onReady: (dlg, form) => { const el = form.elements, show = () => { const g = FT.fromHijri(+el.hy.value, +el.hm.value, +el.hd.value); form.querySelector('[data-greg]').textContent = g ? `يوافق ${gText({ date: g })} حسب تقويم أم القرى` : 'هذا الشهر ٢٩ يوماً فقط.'; }; ['hd', 'hm', 'hy'].forEach(n => { el[n].onchange = show; }); show(); },
       onSubmit: async v => {
-        const { hd, hm, hy, ...rest } = v, date = FT.fromHijri(+hy, +hm, +hd);
+        const { hd, hm, hy, notify, ...rest } = v, date = FT.fromHijri(+hy, +hm, +hd);
         if (!date) throw new FT.AppError('هذا الشهر ٢٩ يوماً فقط. اختر يوماً آخر.');
         if (v.map && !/^https:\/\//.test(v.map)) throw new FT.AppError('رابط الموقع يجب أن يبدأ بـ https://');
-        await S.save('trip', { ...(t || { id: FT.uid('tr'), at: Date.now(), branch: S.role === 'admin' ? 'root' : S.role }), ...rest, days: Number(v.days) || 1, date, hijri: `${hy}-${String(hm).padStart(2, '0')}-${String(hd).padStart(2, '0')}` });
-        FT.refresh(); FT.toast(t ? 'حُفظ التعديل' : 'أُضيفت الرحلة وصُمم إعلانها');
+        const rec = { ...(t || { id: FT.uid('tr'), at: Date.now(), branch: S.role === 'admin' ? 'root' : S.role }), ...rest, days: Number(v.days) || 1, date, hijri: `${hy}-${String(hm).padStart(2, '0')}-${String(hd).padStart(2, '0')}` }, said = t ? 'حُفظ التعديل' : 'أُضيفت الرحلة وصُمم إعلانها';
+        await S.save('trip', rec); FT.refresh(); FT.toast(said); if (notify) FT.announce(rec.id, said);
       },
     });
   };

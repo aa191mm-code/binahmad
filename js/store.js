@@ -152,6 +152,14 @@ window.FT = window.FT || {};
 
     // دالة في الخادم تعيد ما اختير للعامة فقط، دون أسماء الأشخاص المرتبطين
     async publicFeed() { return (await this.ask((await this.client()).rpc('public_feed'))) || []; }
+    async pushSave(s) { if (!(await this.ask((await this.client()).rpc('push_save', { endpoint: s.endpoint, p256dh: s.keys.p256dh, auth: s.keys.auth })))) fail('تعذّر تسجيل هذا الجهاز للإشعارات.'); }
+    async pushDrop(endpoint) { await this.ask((await this.client()).rpc('push_drop', { endpoint })); }
+    async notify(id) {
+      const { data, error } = await (await this.client()).functions.invoke('notify', { body: { id } });
+      if (!error) return data;
+      const why = (await error.context?.json?.().catch(() => null))?.error;
+      fail(why === 'recent' ? 'أُرسل إشعار بهذا العنصر قبل قليل، حاول بعد ١٠ دقائق.' : why === 'forbidden' ? 'لا تملك صلاحية الإرسال لهذا الفرع.' : 'حاول مرة أخرى من «تعديل».');
+    }
     async load() {
       const sb = await this.client(), out = [];
       for (let i = 0; ; i += 1000) {
@@ -189,6 +197,9 @@ window.FT = window.FT || {};
       if (s) { this.role = s.role; await this.reload(); }
       return !!s;
     },
+    pushSave(s) { return this.a.pushSave(s); },
+    pushDrop(e) { return this.a.pushDrop(e); },
+    notify(id) { return this.a.notify(id); },
     publicFeed() { return this.a.publicFeed(); },
     get mode() { return this.a.mode; },
     async gate(code, remember) { const ok = await this.a.gate(code, remember); if (ok) await this.reload(); return ok; },
