@@ -40,7 +40,7 @@ window.FT = window.FT || {};
       title: 'أخبار العائلة', lead: 'المواليد والأفراح والمناسبات أولاً بأول.', add: () => FT.newsForm(), addLabel: 'إضافة خبر',
       empty: 'لا أخبار بعد', emptyIcon: 'newspaper',
       chips: all => TYPES.filter(t => all.some(m => m.type === t)).map(t => [t, t, m => m.type === t]),
-      body: l => `<div class="feed">${l.sort((a, b) => (b.date || '').localeCompare(a.date || '') || newest(a, b)).map(newsCard).join('')}</div>`,
+      body: l => `<div class="feed">${l.sort((a, b) => (b.date || '').localeCompare(a.date || '') || newest(a, b)).map(m => newsCard(m)).join('')}</div>`,
     }),
   };
 
@@ -51,13 +51,13 @@ window.FT = window.FT || {};
   }
 
   /* ----- الصور ----- */
-  FT.photoForm = (m, people = []) => {
+  FT.photoForm = (m, people = [], trip) => {
     const pick = FT.peoplePicker(m?.people || people);
     const d = FT.form({
-      title: m ? 'تعديل الصورة' : 'إضافة صورة',
+      title: m ? 'تعديل الصورة' : trip ? `صور ${trip.title}` : 'إضافة صورة',
       fields: [
         !m && { type: 'html', html: `<div class="fld wide"><label for="ph-files">الصور (يمكن اختيار أكثر من صورة)</label><input id="ph-files" type="file" accept="image/*" multiple required></div>` },
-        { name: 'caption', label: 'وصف الصورة', value: m?.caption, cls: 'wide', ph: 'المناسبة والمكان', max: 200 },
+        { name: 'caption', label: 'وصف الصورة', value: m ? m.caption : trip?.title, cls: 'wide', ph: 'المناسبة والمكان', max: 200 },
         { name: 'year', label: 'السنة', value: m?.year, max: 20 },
         branchField(m?.branch || (people[0] && S.fam.get(people[0]).branch)),
         { type: 'html', html: pick.html },
@@ -70,7 +70,7 @@ window.FT = window.FT || {};
           if (!files.length) throw new FT.AppError('اختر صورة واحدة على الأقل.');
           for (const f of files) {
             const { blob, w, h } = await FT.shrinkImage(f), file = await S.putFile(branch, blob);
-            try { await S.save('photo', { id: FT.uid('ph'), branch, ...base, file, w, h, at: Date.now() }); } catch (e) { await S.removeFile(file); throw e; }
+            try { await S.save('photo', { id: FT.uid('ph'), branch, ...base, trip: trip?.id, file, w, h, at: Date.now() }); } catch (e) { await S.removeFile(file); throw e; }
           }
         }
         FT.refresh(); FT.toast(m ? 'حُفظ التعديل' : 'أُضيفت إلى الأرشيف');
@@ -105,13 +105,13 @@ window.FT = window.FT || {};
   const day = s => { const [y, m, d] = String(s || '').split('-').map(Number); return y && m && d ? new Date(y, m - 1, d) : null; };
   const showDate = s => day(s)?.toLocaleDateString('ar-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) || '';
   const today = () => FT.fileDate();
-  const newsCard = m => {
-    const who = (m.people || []).map(id => S.fam.get(id)).filter(Boolean);
-    return `<article class="news">${m.file ? `<button class="news-pic" data-photo="${esc(m.id)}" aria-label="تكبير صورة الخبر"><img data-file="${esc(m.file)}" alt=""></button>` : ''}
-      <div class="news-in"><p class="muted"><b class="tag">${esc(m.type)}</b>${m.date > today() ? '<b class="tag soon">قريباً</b>' : ''} ${esc(showDate(m.date))}</p>
+  const newsCard = FT.newsCard = (m, pub) => {
+    const who = pub ? [] : (m.people || []).map(id => S.fam.get(id)).filter(Boolean);
+    return `<article class="news">${m.file && pub ? `<div class="news-pic"><img data-file="${esc(m.file)}" alt=""></div>` : m.file ? `<button class="news-pic" data-photo="${esc(m.id)}" aria-label="تكبير صورة الخبر"><img data-file="${esc(m.file)}" alt=""></button>` : ''}
+      <div class="news-in"><p class="muted"><b class="tag">${esc(m.type)}</b>${m.date > today() ? '<b class="tag soon">قريباً</b>' : ''}${m.public && !pub && S.role ? '<b class="tag">ظاهر للعامة</b>' : ''} ${esc(showDate(m.date))}</p>
       <h3>${esc(m.title)}</h3>${m.text ? `<div class="news-text">${esc(m.text)}</div>` : ''}
       ${who.length ? `<div class="chips">${who.map(p => `<button class="chip" data-person="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>` : ''}
-      ${S.can(m.branch) ? `<div class="row" data-news="${esc(m.id)}">${editBar(m)}</div>` : ''}</div></article>`;
+      ${!pub && S.can(m.branch) ? `<div class="row" data-news="${esc(m.id)}">${editBar(m)}</div>` : ''}</div></article>`;
   };
   document.addEventListener('click', e => {
     const p = e.target.closest?.('.news [data-person]'), n = e.target.closest?.('[data-news]');
@@ -137,6 +137,7 @@ window.FT = window.FT || {};
         { name: 'text', label: 'التفاصيل', type: 'area', value: m?.text, cls: 'wide' },
         { name: 'photo', label: m?.file ? 'تغيير الصورة' : 'صورة (اختيارية)', type: 'file', accept: 'image/*', cls: 'wide' },
         m?.file && { name: 'noPhoto', label: 'إزالة الصورة الحالية', type: 'check', cls: 'wide' },
+        { name: 'public', label: 'إظهاره في الصفحة العامة (يراه أي شخص بدون رمز)', type: 'check', value: m?.public, cls: 'wide' },
         branchField(m?.branch || (people[0] && S.fam.get(people[0]).branch)),
         { type: 'html', html: pick.html },
       ],

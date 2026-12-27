@@ -2,13 +2,22 @@
 (() => {
   const { esc, icon } = FT, S = FT.store, $ = id => document.getElementById(id);
   const NAV = [['tree', 'map', 'خريطة'], ['browse', 'compass', 'تنقل'], ['branches', 'git-fork', 'فروع'], ['nasab', 'scroll-text', 'نسب'], ['kin', 'scale', 'قرابة'], ['list', 'menu', 'قائمة']];
-  const VIEWS = ['home', ...NAV.map(n => n[0]), 'news', 'photos'];
+  const VIEWS = ['home', ...NAV.map(n => n[0]), 'news', 'trips', 'photos'];
   const KIND = { photos: 'photo', news: 'news' };
   let tab = 'home', started = false;
   FT.sel = null;
 
   /* ----- البوابة ----- */
+  // الصفحة العامة تُفتح دون دخول، من شاشة الرمز أو من رابطها المباشر
+  const isPublic = () => location.hash === '#public';
+  function face() {
+    const p = isPublic(), box = $('public');
+    if (p && box.hidden) { FT.publicPage(box); scrollTo(0, 0); }
+    box.hidden = !p; $('gate').hidden = p || started; $('app').hidden = p || !started;
+    if (!p) box.replaceChildren();
+  }
   async function boot() {
+    addEventListener('hashchange', face);
     if (FT.config.gateNumeric) $('gate-code').inputMode = 'numeric';
     $('gate-form').addEventListener('submit', async e => {
       e.preventDefault();
@@ -21,13 +30,14 @@
       finally { btn.disabled = false; btn.classList.remove('wait'); }
     });
     try { if (await S.init()) return start(); } catch (x) { $('gate-msg').textContent = FT.error(x); }
+    face();
     $('gate').classList.add('ready');
     if (matchMedia('(hover: hover)').matches) $('gate-code').focus();
   }
 
   function start() {
-    $('gate').hidden = true; $('app').hidden = false;
-    if (!started) { started = true; chrome(); S.watch(FT.refresh); }
+        if (!started) { started = true; chrome(); S.watch(FT.refresh); }
+    face();
     FT.refresh();
     route(true);
   }
@@ -37,7 +47,7 @@
     $('btn-find').innerHTML = icon('search'); document.querySelector('.top .find-ic').innerHTML = icon('search', 18);
     $('btn-menu').innerHTML = icon('ellipsis');
     document.querySelector('.brand').innerHTML = `<i>${icon('tree-palm', 22)}</i><span>شجرة البن أحمد</span>`;
-    for (const [k, ic, t] of [['news', 'newspaper', 'الأخبار'], ['photos', 'images', 'الصور']]) { const x = document.querySelector(`.top [data-tab=${k}]`); x.innerHTML = icon(ic, 21); x.setAttribute('aria-label', t); x.title = t; }
+    for (const [k, ic, t] of [['news', 'newspaper', 'الأخبار'], ['trips', 'tent-tree', 'الرحلات'], ['photos', 'images', 'الصور']]) { const x = document.querySelector(`.top [data-tab=${k}]`); x.innerHTML = icon(ic, 21); x.setAttribute('aria-label', t); x.title = t; }
     document.querySelector('.dock').innerHTML = NAV.map(([k, i, t]) => `<a href="#${k}" data-tab="${k}">${icon(i, 20)}<span>${t}</span></a>`).join('');
     theme();
     FT.tree = new FT.Tree($('graph'), { onPick: id => (id ? FT.showPerson(id, { still: true }) : select(null)), onAdd: id => FT.personForm({ parent: S.item(id), g: '' }), onEdit: id => FT.personForm({ edit: S.item(id) }) });
@@ -62,6 +72,7 @@
 
   function route(first) {
     const h = location.hash.slice(1);
+    if (h === 'public') return;
     if (h.startsWith('p-')) {
       const id = decodeURIComponent(h.slice(2));
       history.replaceState(null, '', '#tree'); show('tree');
@@ -174,11 +185,11 @@
     let last = ''; try { last = localStorage.getItem('binahmad.last-export') || ''; } catch { /* تخزين محجوب */ }
     const d = FT.open({
       title: 'عن الأرشيف',
-      body: `<div class="stats">${stat(people.length, 'فرداً')}${stat(gens, 'أجيال')}${stat(S.list('photo').length, 'صورة')}${stat(S.list('news').length, 'خبراً')}</div>
+      body: `<div class="stats">${stat(people.length, 'فرداً')}${stat(gens, 'أجيال')}${stat(S.list('photo').length, 'صورة')}${stat(S.list('news').length, 'خبراً')}${stat(S.list('trip').length, 'رحلات')}</div>
       <p class="where">${icon(cloud ? 'cloud' : 'hard-drive', 20)}<span>${cloud ? 'الحفظ سحابي: ما يضيفه أي فرع يظهر لبقية العائلة.' : 'الحفظ على هذا الجهاز فقط: ما تضيفه هنا لا يظهر على أجهزة الآخرين حتى يُربط الموقع بالسحابة.'}</span></p>
       ${admin ? `<h4>أدوات المشرف العام</h4><div class="row"><button class="btn" data-m="export">${icon('download', 18)} تصدير نسخة احتياطية</button><button class="btn" data-m="import">${icon('upload', 18)} استيراد نسخة</button>${cloud ? `<button class="btn" data-m="codes">${icon('key-round', 18)} تغيير الرموز</button>` : ''}</div>
       <p class="muted">${last ? `آخر نسخة صُدّرت من هذا الجهاز: ${esc(last)}` : 'لم تُصدّر نسخة احتياطية من هذا الجهاز بعد.'}</p><input type="file" accept=".json,application/json" hidden>` : ''}
-      <div class="row"><button class="btn" data-m="me">${icon('circle-user-round', 18)} ${FT.me() ? `أنا: ${esc(FT.me().name)}` : 'من أنا في الشجرة؟'}</button><button class="btn" data-m="theme">${icon(dark() ? 'sun' : 'moon', 18)} ${dark() ? 'الوضع الفاتح' : 'الوضع الداكن'}</button><button class="btn" data-m="ask">${icon('send', 18)} طلب تعديل</button><button class="btn" data-m="guide">${icon('book-open', 18)} دليل الاستخدام</button></div>
+      <div class="row"><button class="btn" data-m="me">${icon('circle-user-round', 18)} ${FT.me() ? `أنا: ${esc(FT.me().name)}` : 'من أنا في الشجرة؟'}</button><button class="btn" data-m="theme">${icon(dark() ? 'sun' : 'moon', 18)} ${dark() ? 'الوضع الفاتح' : 'الوضع الداكن'}</button><button class="btn" data-m="ask">${icon('send', 18)} طلب تعديل</button><button class="btn" data-m="pub">${icon('globe', 18)} الصفحة العامة</button><button class="btn" data-m="guide">${icon('book-open', 18)} دليل الاستخدام</button></div>
       <div class="row end"><button class="btn" data-m="leave">${icon('log-out', 18)} قفل الموقع على هذا الجهاز</button></div>`,
     });
     const file = d.querySelector('input[type=file]');
@@ -192,7 +203,7 @@
         try { localStorage.setItem('binahmad.last-export', FT.fileDate()); } catch { /* تخزين محجوب */ }
         missing ? FT.toast(`صُدّرت النسخة، لكن تعذّر تضمين ${missing} من الملفات.`, { bad: true }) : FT.toast('جُهّزت النسخة الاحتياطية');
       });
-      const then = { me: FT.chooseMe, theme: flip, ask: () => FT.askEdit(), guide: FT.guide }[m];
+      const then = { me: FT.chooseMe, theme: flip, ask: () => FT.askEdit(), guide: FT.guide, pub: () => { location.hash = 'public'; } }[m];
       if (then) { d.close(); then(); }
       if (m === 'import') file.click();
       if (m === 'codes') codes();

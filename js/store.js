@@ -2,11 +2,11 @@
    الواجهة لا تعرف أين تُحفظ البيانات: تتعامل مع FT.store فقط، وهو يختار أحد المحوّلين:
      LocalAdapter     → localStorage للنصوص + IndexedDB للصور والأصوات (لأن سعة localStorage نحو 5MB فقط)
      SupabaseAdapter  → قاعدة بيانات مشتركة، والصلاحيات تُفرض في الخادم عبر RLS
-   كل شيء يُخزَّن كسجل موحّد: { id, kind: person|photo|news, branch, data } */
+   كل شيء يُخزَّن كسجل موحّد: { id, kind: person|photo|news|trip, branch, data } */
 window.FT = window.FT || {};
 (() => {
   const LS = 'binahmad.v1', LS_GATE = 'binahmad.gate', LS_ROLE = 'binahmad.role', LS_BACKUP = 'binahmad.before-import';
-  const KINDS = ['person', 'photo', 'news', 'audio', 'story']; // الأخيران لقبول النسخ الاحتياطية القديمة
+  const KINDS = ['person', 'photo', 'news', 'trip', 'audio', 'story']; // الأخيران لقبول النسخ الاحتياطية القديمة
 
   // الأرقام العربية والإنجليزية سواء، والحرف الكبير الذي يضيفه الجوال تلقائياً لا يهم
   const normCode = s => String(s || '')
@@ -62,6 +62,7 @@ window.FT = window.FT || {};
       try { localStorage.setItem(LS, JSON.stringify({ version: 1, savedAt: new Date().toISOString(), records })); }
       catch { fail('مساحة التخزين في هذا المتصفح ممتلئة، ولم يُحفظ التغيير.'); }
     }
+    async publicFeed() { return this.read().filter(r => ['news', 'trip'].includes(r.kind) && r.data.public === true).map(r => { const { people, ...d } = r.data; return { ...d, id: r.id, kind: r.kind }; }); }
     async load() { return this.read(); }
     async upsert(list) {
       const m = new Map(this.read().map(r => [r.id, r]));
@@ -149,6 +150,8 @@ window.FT = window.FT || {};
     async leave() { const sb = await this.client(); await this.lock(); await sb.auth.signOut(); localStorage.removeItem(LS_GATE); }
     async setCode(role, code) { await this.ask((await this.client()).rpc('set_code', { target: role, new_code: normCode(code) })); }
 
+    // دالة في الخادم تعيد ما اختير للعامة فقط، دون أسماء الأشخاص المرتبطين
+    async publicFeed() { return (await this.ask((await this.client()).rpc('public_feed'))) || []; }
     async load() {
       const sb = await this.client(), out = [];
       for (let i = 0; ; i += 1000) {
@@ -186,6 +189,7 @@ window.FT = window.FT || {};
       if (s) { this.role = s.role; await this.reload(); }
       return !!s;
     },
+    publicFeed() { return this.a.publicFeed(); },
     get mode() { return this.a.mode; },
     async gate(code, remember) { const ok = await this.a.gate(code, remember); if (ok) await this.reload(); return ok; },
     async unlock(code) { const r = await this.a.unlock(code); if (r) this.role = r; return r; },

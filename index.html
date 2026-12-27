@@ -17,7 +17,7 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <script>try{if(localStorage.getItem("binahmad.theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
-<link rel="stylesheet" href="css/style.css?v=1798160902">
+<link rel="stylesheet" href="css/style.css?v=1798330468">
 </head>
 <body>
 <main id="gate" class="gate">
@@ -29,14 +29,18 @@
     <p id="gate-msg" class="err" role="alert"></p>
     <label class="check"><input id="gate-remember" type="checkbox" checked> تذكّرني على هذا الجهاز</label>
     <button class="btn solid" id="gate-go">دخول</button>
+    <a class="btn" href="#public">الأخبار العامة بدون رمز</a>
   </form>
 </main>
+
+<main id="public" class="public" hidden></main>
 
 <div id="app" class="app" hidden>
   <header class="top">
     <a class="brand" href="#home" data-tab="home" aria-label="الرئيسية: شجرة البن أحمد"></a>
     <span class="gap"></span>
     <a class="btn icon" href="#news" data-tab="news"></a>
+    <a class="btn icon" href="#trips" data-tab="trips"></a>
     <a class="btn icon" href="#photos" data-tab="photos"></a>
     <div class="find" role="search">
       <span class="find-ic"></span>
@@ -62,21 +66,23 @@
   <section id="v-kin" class="view page" hidden aria-label="حاسبة القرابة"></section>
   <section id="v-list" class="view page" hidden aria-label="قائمة العائلة"><div id="list" class="wrap narrow panel list"></div></section>
   <section id="v-photos" class="view page" hidden aria-label="ألبوم الصور"></section>
+  <section id="v-trips" class="view page" hidden aria-label="رحلات العائلة"></section>
   <section id="v-news" class="view page" hidden aria-label="أخبار العائلة"></section>
 </div>
 <div id="toast" class="toast" popover="manual" role="status"></div>
 <noscript>يحتاج هذا الموقع إلى تفعيل JavaScript.</noscript>
 
-<script src="js/config.js?v=1798160902"></script>
-<script src="js/supabase.js?v=1798160902"></script>
-<script src="js/icons.js?v=1798160902"></script>
-<script src="js/kin.js?v=1798160902"></script>
-<script src="js/store.js?v=1798160902"></script>
-<script src="js/ui.js?v=1798160902"></script>
-<script src="js/tree.js?v=1798160902"></script>
-<script src="js/people.js?v=1798160902"></script>
-<script src="js/archive.js?v=1798160902"></script>
-<script src="js/pages.js?v=1798160902"></script>
-<script src="js/app.js?v=1798160902"></script>
+<script src="js/config.js?v=1798330468"></script>
+<script src="js/supabase.js?v=1798330468"></script>
+<script src="js/icons.js?v=1798330468"></script>
+<script src="js/kin.js?v=1798330468"></script>
+<script src="js/store.js?v=1798330468"></script>
+<script src="js/ui.js?v=1798330468"></script>
+<script src="js/tree.js?v=1798330468"></script>
+<script src="js/people.js?v=1798330468"></script>
+<script src="js/archive.js?v=1798330468"></script>
+<script src="js/pages.js?v=1798330468"></script>
+<script src="js/trips.js?v=1798330468"></script>
+<script src="js/app.js?v=1798330468"></script>
 </body>
 </html>
