@@ -219,7 +219,7 @@ window.FT = window.FT || {};
           ${open && kids.length ? groups.map(x => `${x.o ? `<button class="mother mdot" style="--m:${FT.momColor(f, x.l[0])}" data-pick="${esc(x.o.id)}">أبناء ${esc(x.o.name)}</button>` : ''}<ul>${x.l.map(row).join('')}</ul>`).join('') : ''}</li>`;
       };
       if (only && !f.get(only)) only = '';
-      host.innerHTML = `<div class="phead"><span class="badge">عرض القوائم</span><h2>تصفح العائلة</h2><p>اضغط على أي شخص لعرض ملفه، وعلى السهم لعرض أبنائه</p></div>
+      host.innerHTML = `${FT.phead('عرض القوائم', 'تصفح العائلة', 'اضغط على أي شخص لعرض ملفه، وعلى السهم لعرض أبنائه', 'menu')}
         <div class="seg" role="group" aria-label="الفرع">${[['', 'الكل'], ...Object.entries(FT.branches).filter(([k]) => k !== 'root' && f.get(k))].map(([k, t]) => `<button data-only="${k}" aria-pressed="${k === only}">${esc(t)}</button>`).join('')}</div><div class="row list-tools"><button class="btn" data-all="1">${icon('chevrons-up-down', 18)} توسيع الكل</button><button class="btn" data-all="0">${icon('chevrons-down-up', 18)} طي الكل</button></div><ul class="rows">${f.root ? row(only ? f.get(only) : f.root) : ''}</ul>`;
       FT.hydrate(host);
       host.onclick = e => {

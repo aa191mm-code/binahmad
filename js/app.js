@@ -1,7 +1,7 @@
 /* نقطة البداية: البوابة، التنقل، البحث، وضع التحرير، وقائمة الإدارة. */
 (() => {
   const { esc, icon } = FT, S = FT.store, $ = id => document.getElementById(id);
-  const NAV = [['tree', 'map', 'خريطة'], ['browse', 'compass', 'تنقل'], ['branches', 'git-fork', 'فروع'], ['nasab', 'scroll-text', 'نسب'], ['kin', 'scale', 'قرابة'], ['list', 'menu', 'قائمة']];
+  const NAV = [['tree', 'map', 'الشجرة'], ['browse', 'compass', 'التنقل'], ['branches', 'git-fork', 'الفروع'], ['nasab', 'scroll-text', 'النسب'], ['kin', 'scale', 'القرابة'], ['list', 'menu', 'القائمة']];
   const VIEWS = ['home', ...NAV.map(n => n[0]), 'news', 'trips', 'photos'];
   const KIND = { photos: 'photo', news: 'news' };
   let tab = 'home', started = false;

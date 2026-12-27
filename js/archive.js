@@ -10,12 +10,12 @@ window.FT = window.FT || {};
   const branchField = v => S.role === 'admin' && { name: 'branch', label: 'يُحفظ ضمن', type: 'select', value: v || 'root', options: Object.entries(FT.branches).map(([k, t]) => [k, k === 'root' ? 'عام لكل العائلة' : t]) };
   const pickBranch = (v, m) => v.branch || m?.branch || S.role;
 
-  function page(host, kind, { title, lead, add, addLabel, empty, emptyIcon, body, chips }) {
+  function page(host, kind, { pill, title, lead, add, addLabel, empty, emptyIcon, body, chips }) {
     const all = S.list(kind).sort(newest), cur = filter[kind];
     const opts = chips(all);
     const items = all.filter(m => !cur || opts.find(o => o[0] === cur)?.[2](m));
-    host.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>${title}</h2><p>${lead}</p></div>
-      ${S.role ? `<button class="btn solid" data-add>${icon('plus', 18)} ${addLabel}</button>` : ''}</div>
+    host.innerHTML = `<div class="wrap">${FT.phead(pill, title, lead, emptyIcon)}
+      ${S.role ? `<p class="add"><button class="btn solid" data-add>${icon('plus', 18)} ${addLabel}</button></p>` : ''}
       ${all.length && opts.length > 1 ? `<div class="chips filter"><button class="chip${cur ? '' : ' on'}" data-f="">الكل</button>${opts.map(o => `<button class="chip${cur === o[0] ? ' on' : ''}" data-f="${esc(o[0])}">${esc(o[1])}</button>`).join('')}</div>` : ''}
       ${items.length ? body(items) : `<div class="empty">${icon(emptyIcon, 44)}<h3>${empty}</h3><p>${S.role ? 'ابدأ بأول إضافة من الزر أعلاه.' : 'الإضافة متاحة لمن لديه رمز تحرير فرعه.'}</p>${S.role ? '' : `<button class="btn" data-edit>${icon('key-round', 18)} تفعيل وضع التحرير</button>`}</div>`}</div>`;
     FT.hydrate(host);
@@ -32,12 +32,12 @@ window.FT = window.FT || {};
 
   FT.sections = {
     photo: host => page(host, 'photo', {
-      title: 'ألبوم العائلة', lead: 'صور المجالس والمناسبات والوجوه التي نحب.', add: () => FT.photoForm(), addLabel: 'إضافة صورة',
+      pill: 'الصور', title: 'ألبوم العائلة', lead: 'صور المجالس والمناسبات والوجوه التي نحب', add: () => FT.photoForm(), addLabel: 'إضافة صورة',
       empty: 'لم تُضف صور بعد', emptyIcon: 'images', chips: branchChips,
       body: l => `<div class="wall">${l.map(m => `<figure style="--r:${Math.min(2, Math.max(0.6, (m.w || 4) / (m.h || 3)))}"><button data-photo="${esc(m.id)}"><img data-file="${esc(m.file)}" alt="${esc(m.caption || names(m) || 'صورة من الأرشيف')}"></button>${m.caption || m.year ? `<figcaption>${esc(m.caption)}${m.year ? ` <span>${esc(m.year)}</span>` : ''}</figcaption>` : ''}</figure>`).join('')}</div>`,
     }),
     news: host => page(host, 'news', {
-      title: 'أخبار العائلة', lead: 'المواليد والأفراح والمناسبات أولاً بأول.', add: () => FT.newsForm(), addLabel: 'إضافة خبر',
+      pill: 'الأخبار', title: 'أخبار العائلة', lead: 'المواليد والأفراح والمناسبات أولاً بأول', add: () => FT.newsForm(), addLabel: 'إضافة خبر',
       empty: 'لا أخبار بعد', emptyIcon: 'newspaper',
       chips: all => TYPES.filter(t => all.some(m => m.type === t)).map(t => [t, t, m => m.type === t]),
       body: l => `<div class="feed">${l.sort((a, b) => (b.date || '').localeCompare(a.date || '') || newest(a, b)).map(m => newsCard(m)).join('')}</div>`,
@@ -84,7 +84,7 @@ window.FT = window.FT || {};
     const draw = () => {
       const m = S.item(ids[i]); if (!m) return d.close();
       const who = names(m), text = m.caption || m.title || '';
-      box.innerHTML = `<img data-file="${esc(m.file)}" alt="${esc(m.caption || 'صورة')}"><div class="lb-foot"><div><p>${esc(text)}</p><small>${esc([m.year, who].filter(Boolean).join('، '))}</small></div><div class="row">${ids.length > 1 ? `<button class="btn icon" data-n="-1" aria-label="السابقة">${icon('chevron-right')}</button><span>${i + 1} / ${ids.length}</span><button class="btn icon" data-n="1" aria-label="التالية">${icon('chevron-left')}</button>` : ''}${m.kind === 'photo' ? editBar(m) : ''}</div></div>`;
+      box.innerHTML = `<img data-file="${esc(m.file)}" alt="${esc(m.caption || 'صورة')}"><div class="lb-foot"><div><p>${esc(text)}</p><small>${esc([m.year, who].filter(Boolean).join('، '))}</small></div><div class="row">${ids.length > 1 ? `<button class="btn icon" data-n="-1" aria-label="السابقة">${icon('chevron-right')}</button><span>${FT.num(i + 1)} من ${FT.num(ids.length)}</span><button class="btn icon" data-n="1" aria-label="التالية">${icon('chevron-left')}</button>` : ''}${m.kind === 'photo' ? editBar(m) : ''}</div></div>`;
       FT.hydrate(box);
     };
     const step = n => { if (ids.length > 1) { i = (i + n + ids.length) % ids.length; draw(); } };
@@ -103,7 +103,7 @@ window.FT = window.FT || {};
   /* ----- الأخبار ----- */
   const TYPES = ['مولود', 'زواج', 'تخرج', 'مناسبة', 'وفاة', 'خبر عام'];
   const day = s => { const [y, m, d] = String(s || '').split('-').map(Number); return y && m && d ? new Date(y, m - 1, d) : null; };
-  const showDate = s => day(s)?.toLocaleDateString('ar-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) || '';
+  const showDate = s => day(s)?.toLocaleDateString('ar-u-ca-gregory-nu-arab', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) || '';
   const today = () => FT.fileDate();
   const newsCard = FT.newsCard = (m, pub) => {
     const who = pub ? [] : (m.people || []).map(id => S.fam.get(id)).filter(Boolean);

@@ -1,6 +1,6 @@
 /* يفتح التطبيق بسرعة ومع ضعف الإنترنت، ويستقبل الإشعارات.
    يحفظ ملفات الموقع فقط: لا يحفظ بيانات العائلة ولا صورها. */
-const CACHE = 'binahmad-1798339165';
+const CACHE = 'binahmad-1798339597';
 const keep = async (q, r) => { if (r.ok && r.type === 'basic') { const c = await caches.open(CACHE); await c.put(q, r.clone()); } return r; };
 self.addEventListener('install', e => {
   self.skipWaiting();

@@ -36,7 +36,7 @@ window.FT = window.FT || {};
     });
   };
 
-  const head = (pill, title, lead, ic) => `<div class="phead"><span class="badge">${ic ? icon(ic, 18) : ''}${pill}</span>${title ? `<h2>${title}</h2>` : ''}<p>${lead}</p></div>`;
+  const head = FT.phead = (pill, title, lead, ic) => `<div class="phead"><span class="badge">${ic ? icon(ic, 18) : ''}${pill}</span>${title ? `<h2>${title}</h2>` : ''}<p>${lead}</p></div>`;
   const goPage = (tab, id) => { if (tab === 'browse') cur.browse = id; if (tab === 'nasab') cur.nasab = id; if (tab === 'kin') { cur.a = id; cur.b = null; } if (location.hash === `#${tab}`) FT.refresh(); else location.hash = tab; };
   FT.goPage = goPage;
   const cur = { browse: null, nasab: null, a: null, b: null, open: new Set() };
@@ -61,7 +61,7 @@ window.FT = window.FT || {};
           <div class="tiles">${st(kids, 'الأبناء')}${me.spouseOf ? '' : st(f.line(base).length - 1, 'الأجداد') + st(f.children(base.parent).filter(x => x.id !== base.id).length, 'الإخوة')}</div>
           <div class="tiles">${act('nasab', 'scroll-text', 'نسبي')}${act('kin', 'scale', 'قرابة')}${act('file', 'user', 'ملفي')}</div>`
         : `<button class="me-ask" data-me="change">${icon('circle-user-round', 30)}<span><b>من أنت في الشجرة؟</b><small>اختر اسمك ليظهر نسبك وقرابتك مباشرة.</small></span></button>`}</div>
-        <nav class="tiles four three" aria-label="أقسام الموقع">${tile('tree', 'map', 'الشجرة')}${tile('nasab', 'scroll-text', 'النسب')}${tile('kin', 'scale', 'القرابة')}${tile('browse', 'compass', 'تنقل')}${tile('branches', 'git-fork', 'فروع')}${tile('list', 'menu', 'القائمة')}${tile('news', 'newspaper', 'الأخبار')}${tile('trips', 'tent-tree', 'الرحلات')}${tile('photos', 'images', 'الصور')}</nav>
+        <nav class="tiles four three" aria-label="أقسام الموقع">${tile('tree', 'map', 'الشجرة')}${tile('nasab', 'scroll-text', 'النسب')}${tile('kin', 'scale', 'القرابة')}${tile('browse', 'compass', 'التنقل')}${tile('branches', 'git-fork', 'الفروع')}${tile('list', 'menu', 'القائمة')}${tile('news', 'newspaper', 'الأخبار')}${tile('trips', 'tent-tree', 'الرحلات')}${tile('photos', 'images', 'الصور')}</nav>
         <div class="find hfind"><span class="find-ic">${icon('search', 18)}</span><input type="search" placeholder="ابحث عن أي فرد في العائلة…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hhits" aria-autocomplete="list" aria-label="ابحث عن أي فرد في العائلة"><ul id="hhits" class="hits" role="listbox" hidden></ul></div>
       </div></div>
       <div class="appband" data-appcard hidden></div>
@@ -91,7 +91,7 @@ window.FT = window.FT || {};
     fields: [{ name: 'text', label: 'ما الذي يحتاج إلى تعديل؟', type: 'area', required: true, cls: 'wide', value: p ? `${S.fam.nasab(p)}: ` : '', hint: 'يفتح واتساب لتختار المشرف وترسل له الطلب.' }],
     onSubmit: v => { if (!v.text) throw new FT.AppError('اكتب الطلب أولاً.'); window.open(`https://wa.me/?text=${encodeURIComponent(`طلب تعديل في شجرة العائلة:\n${v.text}`)}`, '_blank', 'noopener'); },
   });
-  FT.guide = () => FT.open({ title: 'دليل الاستخدام', body: `<dl class="guide">${[['map', 'خريطة', 'الشجرة كاملة. اسحب للتنقل، وقرّب بإصبعين، واضغط أي بطاقة لفتح ملف صاحبها.'], ['compass', 'تنقل', 'شخص واحد في كل مرة: والده فوقه، وإخوته على جانبيه، وأبناؤه تحته.'], ['git-fork', 'فروع', 'أعداد كل فرع وأجياله وأفراده.'], ['scroll-text', 'نسب', 'السلسلة من أي شخص حتى الجد المؤسس.'], ['scale', 'قرابة', 'اختر شخصين لتعرف ما يربطهما.'], ['menu', 'قائمة', 'العائلة مرتبة تحت بعضها، مناسبة للجوال.'], ['tent-tree', 'الرحلات', 'موعد الرحلة القادمة وإعلانها، وبعدها صورها.'], ['globe', 'الصفحة العامة', 'يراها أي شخص بدون رمز، وفيها فقط الأخبار والرحلات التي يختار المحرر إظهارها.'], ['smartphone', 'التطبيق والإشعارات', 'من قائمة ⋯ ثبّت الموقع كتطبيق، وفعّل الإشعارات ليصلك كل خبر ورحلة.'], ['lock', 'التحرير', 'أدخل رمز فرعك لتظهر أزرار الإضافة والتعديل على البطاقات.']].map(([i, t, x]) => `<div>${icon(i, 22)}<dt>${t}</dt><dd>${x}</dd></div>`).join('')}</dl>` });
+  FT.guide = () => FT.open({ title: 'دليل الاستخدام', body: `<dl class="guide">${[['map', 'الشجرة', 'الشجرة كاملة. اسحب للتنقل، وقرّب بإصبعين، واضغط أي بطاقة لفتح ملف صاحبها.'], ['compass', 'التنقل', 'شخص واحد في كل مرة: والده فوقه، وإخوته على جانبيه، وأبناؤه تحته.'], ['git-fork', 'الفروع', 'أعداد كل فرع وأجياله وأفراده.'], ['scroll-text', 'النسب', 'السلسلة من أي شخص حتى الجد المؤسس.'], ['scale', 'القرابة', 'اختر شخصين لتعرف ما يربطهما.'], ['menu', 'القائمة', 'العائلة مرتبة تحت بعضها، مناسبة للجوال.'], ['tent-tree', 'الرحلات', 'موعد الرحلة القادمة وإعلانها، وبعدها صورها.'], ['globe', 'الصفحة العامة', 'يراها أي شخص بدون رمز، وفيها فقط الأخبار والرحلات التي يختار المحرر إظهارها.'], ['smartphone', 'التطبيق والإشعارات', 'من قائمة ⋯ ثبّت الموقع كتطبيق، وفعّل الإشعارات ليصلك كل خبر ورحلة.'], ['lock', 'التحرير', 'أدخل رمز فرعك لتظهر أزرار الإضافة والتعديل على البطاقات.']].map(([i, t, x]) => `<div>${icon(i, 22)}<dt>${t}</dt><dd>${x}</dd></div>`).join('')}</dl>` });
 
   /* ----- تنقل ----- */
   function browse(host) {
@@ -170,7 +170,7 @@ window.FT = window.FT || {};
       res = `<div class="kin" aria-live="polite">${!r ? '<p>لا توجد صلة مسجلة بينهما في الشجرة.</p>' : `<p class="kin-text">${esc(r.text)}</p>${r.top && r.a.length + r.b.length > 2 ? `<div class="kin-top">${esc(r.top.name)}</div><div class="kin-cols">${col(r.a, r.top)}${col(r.b, r.top)}</div>` : ''}<button class="btn" data-share>${icon('share-2', 17)} مشاركة</button>`}</div>`;
       host.dataset.text = r?.text || '';
     }
-    host.innerHTML = `<div class="wrap narrow panel">${head('حاسبة القرابة', '', 'اكتشف صلة القرابة بين أي فردين في العائلة', 'scale')}${slot('a', a, 'الشخص الأول')}<button class="btn swap" data-swap${a || b ? '' : ' disabled'}>${icon('arrow-left-right', 17)} تبديل</button>${slot('b', b, 'الشخص الثاني')}${res}</div>`;
+    host.innerHTML = `<div class="wrap narrow panel">${head('حاسبة القرابة', 'ما صلة القرابة بينهما؟', 'اكتشف صلة القرابة بين أي فردين في العائلة', 'scale')}${slot('a', a, 'الشخص الأول')}<button class="btn swap" data-swap${a || b ? '' : ' disabled'}>${icon('arrow-left-right', 17)} تبديل</button>${slot('b', b, 'الشخص الثاني')}${res}</div>`;
     FT.hydrate(host);
     host.onclick = e => {
       const s = e.target.closest('[data-s]')?.dataset.s;

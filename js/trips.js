@@ -83,7 +83,7 @@ window.FT = window.FT || {};
       const box = e.target.closest('[data-trip]'), t = box && get(box.dataset.trip); if (!t) return;
       const ph = e.target.closest('[data-photo]'), b = e.target.closest('[data-t]'), a = b?.dataset.t;
       if (ph) FT.lightbox(ph.dataset.photo, photosOf(t).map(m => m.id));
-      if (a === 'big') { const d = FT.open({ title: t.title, cls: 'light posterbox', body: `<canvas data-poster="${esc(t.id)}"></canvas><div class="lb-foot"><span></span><button class="btn solid" data-s>${icon('share-2', 18)} مشاركة الإعلان</button></div>` }); paint(d, () => t); d.querySelector('[data-s]').onclick = ev => FT.busy(ev.currentTarget, () => sharePoster(t)); }
+      if (a === 'big') { const d = FT.open({ title: t.title, cls: 'small posterbox', body: `<canvas data-poster="${esc(t.id)}"></canvas><div class="lb-foot"><span></span><button class="btn solid" data-s>${icon('share-2', 18)} مشاركة الإعلان</button></div>` }); paint(d, () => t); d.querySelector('[data-s]').onclick = ev => FT.busy(ev.currentTarget, () => sharePoster(t)); }
       if (a === 'share') FT.busy(b, () => sharePoster(t));
       if (a === 'cal') calendar(t);
       if (a === 'edit') FT.tripForm(t);
@@ -96,7 +96,7 @@ window.FT = window.FT || {};
   let wired = false;
   FT.pages.trips = host => {
     const all = trips(), soon = all.filter(t => !over(t)), old = all.filter(over).reverse();
-    host.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>رحلات العائلة</h2><p>موعدنا القادم، وذكريات ما مضى.</p></div>${S.role ? `<button class="btn solid" data-new>${icon('plus', 18)} إضافة رحلة</button>` : ''}</div>
+    host.innerHTML = `<div class="wrap">${FT.phead('الرحلات', 'رحلات العائلة', 'موعدنا القادم، وذكريات ما مضى', 'tent-tree')}${S.role ? `<p class="add"><button class="btn solid" data-new>${icon('plus', 18)} إضافة رحلة</button></p>` : ''}
       ${all.length ? '' : `<div class="empty">${icon('tent-tree', 44)}<h3>لا رحلات بعد</h3><p>عند إضافة رحلة يظهر إعلانها هنا تلقائياً.</p></div>`}
       ${soon.map(t => card(t)).join('')}${old.length ? `<h3 class="sub">الرحلات السابقة</h3>${old.map(t => card(t)).join('')}` : ''}</div>`;
     FT.hydrate(host); paint(host, S.item.bind(S));
