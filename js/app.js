@@ -79,6 +79,8 @@
       if (S.fam.get(id)) requestAnimationFrame(() => FT.showPerson(id)); else if (first) FT.toast('هذا الشخص غير موجود في الشجرة.', { bad: true });
       return;
     }
+    FT.album = h.startsWith('album-') ? h.slice(6) : null;
+    if (FT.album) return show('photos');
     show(!S.fam.root ? 'tree' : VIEWS.includes(h) ? h : 'home');
   }
   function draw() {

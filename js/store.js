@@ -6,7 +6,7 @@
 window.FT = window.FT || {};
 (() => {
   const LS = 'binahmad.v1', LS_GATE = 'binahmad.gate', LS_ROLE = 'binahmad.role', LS_BACKUP = 'binahmad.before-import';
-  const KINDS = ['person', 'photo', 'news', 'trip', 'audio', 'story']; // الأخيران لقبول النسخ الاحتياطية القديمة
+  const KINDS = ['person', 'photo', 'news', 'trip', 'album', 'audio', 'story']; // الأخيران لقبول النسخ الاحتياطية القديمة
 
   // الأرقام العربية والإنجليزية سواء، والحرف الكبير الذي يضيفه الجوال تلقائياً لا يهم
   const normCode = s => String(s || '')
@@ -209,7 +209,7 @@ window.FT = window.FT || {};
     async reload() { this.records = new Map((await this.a.load()).map(r => [r.id, r])); this.index(); },
     index() { this.fam = new FT.Family(this.list('person')); },
 
-    list(kind) { return [...this.records.values()].filter(r => r.kind === kind).map(r => ({ ...r.data, id: r.id, branch: r.branch })); },
+    list(kind) { return [...this.records.values()].filter(r => r.kind === kind).map(r => ({ ...r.data, id: r.id, kind: r.kind, branch: r.branch })); },
     item(id) { const r = this.records.get(id); return r && { ...r.data, id: r.id, kind: r.kind, branch: r.branch }; },
     can(branch) { return this.role === 'admin' || (!!this.role && this.role === branch); },
 
